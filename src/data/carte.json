@@ -1,0 +1,76 @@
+{
+  "_aide": [
+    "LA CARTE DU PETIT BONHEUR : seule source des plats et des prix du site.",
+    "Se modifie depuis l'interface de gestion (npm run admin), ou à la main ici.",
+    "Recopiée des cartes officielles (docs/cartes/). Prix en FCFA.",
+    "prix : un nombre = prix unique ; plusieurs nombres = plusieurs portions, dans l'ordre de la carte.",
+    "formats : noms facultatifs des portions, dans le même ordre que les prix (\"\" = pas de nom, seul le prix s'affiche).",
+    "accompagnements (dans une catégorie) : ceux listés sur la carte de cette catégorie, proposés après l'ajout d'un plat.",
+    "masque : true = le plat n'apparaît plus sur le site (rupture, hors saison).",
+    "id : ne pas changer (sert au panier et aux photos). Photo : src/assets/plats/<id>.webp"
+  ],
+  "categories": [
+    {
+      "id": "braises",
+      "titre": "Braisés",
+      "sousTitre": "au feu de charbon",
+      "cuisson": "braisé",
+      "accompagnements": ["attieke", "alloco", "frit", "riz"],
+      "plats": [
+        { "id": "carpe-braise", "nom": "Carpe braisée", "prix": [8000, 10000, 15000], "illustration": "/img/plats/carpe-braisee.webp" },
+        { "id": "soso-braise", "nom": "Soso braisé", "prix": [8000, 10000], "illustration": "/img/plats/carpe-braisee.webp" },
+        { "id": "thiof-braise", "nom": "Thiof braisé", "prix": [15000, 20000, 30000], "illustration": "/img/plats/carpe-braisee.webp" },
+        { "id": "gambas-braise", "nom": "Gambas braisées", "prix": [7000, 15000], "illustration": "/img/plats/gambas.webp" },
+        { "id": "poulet-braise", "nom": "Poulet braisé", "prix": [5000, 10000], "illustration": "/img/plats/poulet-braise.webp" },
+        { "id": "choukouya", "nom": "Choukouya", "prix": [5000, 10000] },
+        { "id": "pintade-braise", "nom": "Pintade braisée", "prix": [10000, 20000] },
+        { "id": "queue-boeuf-braise", "nom": "Queue de bœuf braisée", "prix": [5000, 10000] }
+      ]
+    },
+    {
+      "id": "fritures",
+      "titre": "Fritures",
+      "cuisson": "frit",
+      "accompagnements": ["attieke", "alloco", "frit"],
+      "plats": [
+        { "id": "garba", "nom": "Garba", "prix": 4000 },
+        { "id": "soso-frit", "nom": "Soso frit", "prix": [5000, 7000, 10000], "illustration": "/img/plats/poisson-frit.webp" },
+        { "id": "carpe-frit", "nom": "Carpe frite", "prix": [8000, 10000], "illustration": "/img/plats/poisson-frit.webp" },
+        { "id": "dorade-frit", "nom": "Dorade frite", "prix": [5000, 7000], "illustration": "/img/plats/poisson-frit-2.webp" },
+        { "id": "beurre-frit", "nom": "Poisson beurre frit", "prix": [7000, 10000, 15000], "illustration": "/img/plats/poisson-frit-2.webp" },
+        { "id": "poulet-frit", "nom": "Poulet frit", "prix": [5000, 10000] },
+        { "id": "croupion-frit", "nom": "Croupion de dinde frit", "prix": [7500, 15000] },
+        { "id": "gambas-frit", "nom": "Gambas frit", "prix": [7000, 15000], "illustration": "/img/plats/gambas.webp" }
+      ]
+    },
+    {
+      "id": "sauces",
+      "titre": "Sauces",
+      "accompagnements": ["foutou", "riz"],
+      "plats": [
+        { "id": "sauce-gombo", "nom": "Sauce gombo", "details": "Patte de bœuf, viande de bœuf, crevettes, crabe", "prix": 5000, "illustration": "/img/plats/sauce.webp" },
+        { "id": "sauce-graine", "nom": "Sauce graine", "details": "Queue de bœuf, viande de bœuf, crabe et poisson fumé", "prix": 6000, "illustration": "/img/maison/sauce-graine-foutou.webp" },
+        { "id": "kedjenou-pondeuse", "nom": "Kedjenou pondeuse", "prix": [6000, 12000] },
+        { "id": "kedjenou-bicyclette", "nom": "Kedjenou poulet bicyclette", "prix": [10000, 20000] },
+        { "id": "soupe-pintade", "nom": "Soupe de pintade", "prix": [10000, 20000] },
+        { "id": "soupe-poisson", "nom": "Soupe de poisson", "prix": [8000, 10000] },
+        { "id": "soupe-pecheur", "nom": "Soupe du pêcheur", "prix": [15000, 20000] }
+      ]
+    },
+    {
+      "id": "jus",
+      "titre": "Jus naturels",
+      "plats": [
+        { "id": "jus-gingembre", "nom": "Gingembre", "prix": 3000 },
+        { "id": "bissap", "nom": "Bissap", "prix": 2000, "illustration": "/img/plats/bissap.webp" }
+      ]
+    }
+  ],
+  "accompagnements": [
+    { "id": "attieke", "nom": "Attiéké", "prix": 1500 },
+    { "id": "alloco", "nom": "Alloco", "prix": 2000, "illustration": "/img/maison/alloco.webp" },
+    { "id": "frit", "nom": "Frites", "prix": 2000 },
+    { "id": "foutou", "nom": "Foutou", "prix": 2000 },
+    { "id": "riz", "nom": "Riz", "prix": [1000, 2000] }
+  ]
+}
