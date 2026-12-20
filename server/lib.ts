@@ -5,6 +5,7 @@
  * Les imports se terminent par .js : c'est le nom du fichier une fois compilé par Vercel.
  */
 import { del, get, put } from '@vercel/blob'
+import { dangerouslyDeleteByTag } from '@vercel/functions'
 
 /* ---------- Réponses ---------- */
 
@@ -39,6 +40,9 @@ export async function readDoc(): Promise<SiteDoc> {
   return { ...(doc.carte ? { carte: doc.carte } : {}), photos: doc.photos ?? {} }
 }
 
+/** Étiquette de la réponse publique /api/menu dans le cache du CDN de Vercel. */
+export const MENU_CACHE_TAG = 'menu'
+
 export async function writeDoc(doc: SiteDoc) {
   await put(DOC, JSON.stringify(doc), {
     access: 'public',
@@ -47,6 +51,12 @@ export async function writeDoc(doc: SiteDoc) {
     contentType: 'application/json',
     cacheControlMaxAge: 60,
   })
+  // La carte en cache est retirée tout de suite : la visite suivante lit la nouvelle version.
+  try {
+    await dangerouslyDeleteByTag(MENU_CACHE_TAG)
+  } catch {
+    /* au pire, le cache expire seul après 5 minutes */
+  }
 }
 
 export async function savePhoto(id: string, type: string, ext: string, data: ArrayBuffer) {

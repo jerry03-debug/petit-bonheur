@@ -79,7 +79,7 @@ export function Menu() {
         <h2 className="display">
           Ajoutez vos plats,
           <br />
-          <em>envoyez sur WhatsApp.</em>
+          <em>puis validez la commande.</em>
         </h2>
         {SIDES_SOLD_SEPARATELY && <p className="carte__note">Les accompagnements se commandent à part.</p>}
       </div>

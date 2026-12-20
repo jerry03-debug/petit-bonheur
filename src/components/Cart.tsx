@@ -70,9 +70,6 @@ export function ContactButton() {
           transition={{ type: 'spring', stiffness: 420, damping: 28 }}
         >
           <IconWhatsApp width={28} height={28} />
-          <span className="wa-fab__tip" aria-hidden>
-            Une question ?
-          </span>
         </motion.a>
       )}
     </AnimatePresence>
@@ -402,7 +399,7 @@ export function CartDrawer() {
               >
                 <IconWhatsApp /> Envoyer ma commande sur WhatsApp
               </a>
-              <p className="drawer__legal">Prix et frais de livraison indicatifs : le restaurant confirme sur WhatsApp. Pas de paiement en ligne.</p>
+              <p className="drawer__legal">Prix et frais de livraison indicatifs : le restaurant confirme sur WhatsApp.</p>
             </footer>
           </motion.div>
         </div>

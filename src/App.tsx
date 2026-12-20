@@ -9,7 +9,13 @@ import { Footer, Header, HowTo, Maison, Marquee, Visit } from './components/Sect
 export function App() {
   // La carte livrée s'affiche tout de suite ; la dernière version enregistrée en ligne la remplace dès qu'elle arrive.
   useMenuVersion()
-  useEffect(() => void loadLatestMenu(), [])
+  // Au retour sur l'onglet, la carte est relue : une modification faite entre-temps apparaît sans recharger.
+  useEffect(() => {
+    void loadLatestMenu()
+    const onShow = () => document.visibilityState === 'visible' && void loadLatestMenu()
+    document.addEventListener('visibilitychange', onShow)
+    return () => document.removeEventListener('visibilitychange', onShow)
+  }, [])
   return (
     <CartProvider>
       <a className="skip" href="#carte">

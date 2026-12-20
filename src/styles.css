@@ -2205,27 +2205,6 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
 .wa-fab.is-raised {
   --lift: 72px;
 }
-.wa-fab__tip {
-  position: absolute;
-  right: calc(100% + 12px);
-  top: 50%;
-  translate: 8px -50%;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s, translate 0.2s var(--ease-out);
-}
-.wa-fab:hover .wa-fab__tip,
-.wa-fab:focus-visible .wa-fab__tip {
-  opacity: 1;
-  translate: 0 -50%;
-}
 @media (max-width: 560px) {
   .wa-fab {
     right: 14px;
