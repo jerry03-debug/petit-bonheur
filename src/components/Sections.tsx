@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { useRef } from 'react'
 import { RESTAURANT, isConfigured, whatsappUrl } from '../config'
+import { useCutout } from './useCutout'
 import { buildWhatsAppMessage, resolve, useCart, type ResolvedLine } from '../cart/cart'
 import { MENU, getItem, hasFormats } from '../data/menu'
 import { IconBag, IconPhone, IconPin, IconWhatsApp } from './Icons'
@@ -79,31 +80,6 @@ export function Marquee() {
 const MAISON_DISHES = ['carpe-braise', 'alloco', 'sauce-graine'] as const
 
 /** Vrai si la photo est détourée (coins transparents) : elle s'affiche alors entière, sans cadre. */
-function useCutout(src?: string) {
-  const [cutout, setCutout] = useState(false)
-  useEffect(() => {
-    setCutout(false)
-    if (!src) return
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      try {
-        const c = document.createElement('canvas')
-        c.width = c.height = 16
-        const ctx = c.getContext('2d', { willReadFrequently: true })!
-        ctx.drawImage(img, 0, 0, 16, 16)
-        const { data } = ctx.getImageData(0, 0, 16, 16)
-        const corners = [0, 15, 16 * 15, 16 * 16 - 1].map((i) => data[i * 4 + 3])
-        setCutout(corners.some((a) => a < 200))
-      } catch {
-        /* image d'un autre domaine sans autorisation : affichée comme une photo */
-      }
-    }
-    img.src = src
-  }, [src])
-  return cutout
-}
-
 function MaisonPhoto({ id, className, y }: { id: string; className: string; y: MotionValue<string> }) {
   const item = getItem(id)
   const cutout = useCutout(item?.image?.src)

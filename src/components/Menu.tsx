@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { CATEGORIES, getItem, itemsOf, type CategoryId, type MenuItem } from '../data/menu'
+import { CATEGORIES, formatPrice, getItem, hasFormats, itemsOf, priceOf, type CategoryId, type MenuItem } from '../data/menu'
 import { SIDES_SOLD_SEPARATELY } from '../config'
+import { useCart } from '../cart/cart'
 import { QuickAdd } from './AddControl'
+import { IconBag, IconCheck, IconPlus } from './Icons'
+import { useCutout, useMediaQuery } from './useCutout'
 
 /** Plat dont la photo illustre la catégorie (elle suit les photos ajoutées dans l'interface de gestion). */
 const VISUALS: Record<string, { dish: string; tint: string }> = {
@@ -22,6 +25,8 @@ function categoryVisual(category: CategoryId) {
 export function Menu() {
   const [active, setActive] = useState<CategoryId>('braises')
   const navRef = useRef<HTMLDivElement>(null)
+  // Sur téléphone : les plats en cartes photo qui défilent sur le côté.
+  const compact = useMediaQuery('(max-width: 760px)')
 
   // Suivi de la catégorie visible
   useEffect(() => {
@@ -57,7 +62,7 @@ export function Menu() {
           <em>On s’occupe du feu.</em>
         </h2>
         <p className="carte__note">
-          Touchez un prix : le plat s’ajoute à votre commande.
+          {compact ? 'Choisissez la portion, puis « Ajouter ».' : 'Touchez un prix : le plat s’ajoute à votre commande.'}
           {SIDES_SOLD_SEPARATELY && ' Les accompagnements se commandent à part.'}
         </p>
       </div>
@@ -98,17 +103,20 @@ export function Menu() {
               </div>
 
               <div className="cat__list">
-                <ul className="dishes">
-                  {withThumbs(c.id).map(({ item, thumb }, i) => (
-                    <DishRow key={item.id} item={item} index={i} thumb={thumb} />
-                  ))}
-                </ul>
+                {compact ? (
+                  <DishDeck items={itemsOf(c.id)} tint={v.tint} label={c.title} />
+                ) : (
+                  <ul className="dishes">
+                    {withThumbs(c.id).map(({ item, thumb }, i) => (
+                      <DishRow key={item.id} item={item} index={i} thumb={thumb} />
+                    ))}
+                  </ul>
+                )}
                 <Sides ids={c.suggestedSides ?? []} />
               </div>
             </section>
           )
         })}
-        <p className="carte__photos">Photos non contractuelles : la présentation peut varier.</p>
       </div>
     </section>
   )
@@ -145,6 +153,105 @@ function DishRow({ item, index, thumb }: { item: MenuItem; index: number; thumb:
         </div>
       )}
     </motion.li>
+  )
+}
+
+/* ---------- Téléphone : cartes photo ---------- */
+
+/** Rangée de cartes qui défilent au doigt, avec la position (3 / 8) pour montrer qu'il y a une suite. */
+function DishDeck({ items, tint, label }: { items: MenuItem[]; tint: string; label: string }) {
+  const track = useRef<HTMLUListElement>(null)
+  const [index, setIndex] = useState(0)
+  const onScroll = () => {
+    const el = track.current
+    const first = el?.firstElementChild as HTMLElement | null
+    if (!el || !first) return
+    const step = first.offsetWidth + parseFloat(getComputedStyle(el).columnGap || '0')
+    setIndex(Math.min(items.length - 1, Math.round(el.scrollLeft / step)))
+  }
+  return (
+    <div className="deck">
+      <ul className="deck__track" ref={track} onScroll={onScroll} aria-label={`${label} : ${items.length} plats`}>
+        {items.map((item) => (
+          <DishCard key={item.id} item={item} tint={tint} />
+        ))}
+      </ul>
+      {items.length > 1 && (
+        <div className="deck__meta" aria-hidden>
+          <span className="deck__count">
+            <b>{index + 1}</b> / {items.length}
+          </span>
+          <span className="deck__bar">
+            <span style={{ width: `${((index + 1) / items.length) * 100}%` }} />
+          </span>
+          {index < items.length - 1 && <span className="deck__hint">Glissez →</span>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Carte d'un plat : sa photo en grand. Plusieurs portions : on choisit la portion
+ * (la première est présélectionnée), puis un seul bouton « Ajouter » avec le prix choisi.
+ */
+function DishCard({ item, tint }: { item: MenuItem; tint: string }) {
+  const { add, lines } = useCart()
+  const formats = hasFormats(item) ? item.formats : null
+  const [formatId, setFormatId] = useState(formats?.[0].id)
+  const [flash, setFlash] = useState(false)
+  const cutout = useCutout(item.image?.src)
+  const price = priceOf(item, formatId)
+  const inCart = lines.filter((l) => l.itemId === item.id).reduce((n, l) => n + l.qty, 0)
+
+  useEffect(() => {
+    if (!flash) return
+    const t = setTimeout(() => setFlash(false), 1100)
+    return () => clearTimeout(t)
+  }, [flash])
+
+  const current = formats?.find((f) => f.id === formatId)
+  return (
+    <li className={`card${cutout ? ' card--cutout' : ''}${item.image ? '' : ' card--plain'}`} style={{ ['--tint' as string]: tint }}>
+      {item.image ? <img className="card__img" src={item.image.src} alt="" loading="lazy" /> : <span className="card__mono">{item.name.charAt(0)}</span>}
+      {inCart > 0 && (
+        <span className="card__badge" aria-label={`${inCart} dans votre commande`}>
+          <IconBag width={14} height={14} /> {inCart}
+        </span>
+      )}
+      <div className="card__body">
+        <h4 className="card__name">{item.name}</h4>
+        {item.details && <p className="card__details">{item.details}</p>}
+        {formats && (
+          <div className="card__sizes" role="radiogroup" aria-label={`Portion de ${item.name}`}>
+            {formats.map((f) => (
+              <button key={f.id} type="button" role="radio" aria-checked={f.id === formatId} onClick={() => setFormatId(f.id)}>
+                {f.label ?? formatPrice(f.price)}
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          type="button"
+          className={`card__add${flash ? ' is-flash' : ''}`}
+          onClick={() => {
+            add(item.id, formatId)
+            setFlash(true)
+          }}
+          aria-label={`Ajouter ${item.name}${current?.label ? `, ${current.label}` : ''}, ${formatPrice(price)}`}
+        >
+          {flash ? (
+            <>
+              <IconCheck width={18} height={18} /> Ajouté
+            </>
+          ) : (
+            <>
+              <IconPlus width={18} height={18} /> Ajouter · {formatPrice(price)}
+            </>
+          )}
+        </button>
+      </div>
+    </li>
   )
 }
 

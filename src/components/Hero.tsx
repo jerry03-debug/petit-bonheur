@@ -12,7 +12,7 @@ import {
 import { HERO_SLIDES, type Deco } from '../data/hero'
 import { RESTAURANT } from '../config'
 import { getItem } from '../data/menu'
-import { IconArrowLeft, IconArrowRight } from './Icons'
+import { IconArrowLeft, IconArrowRight, IconBag } from './Icons'
 
 const N = HERO_SLIDES.length
 const TRACK = [...HERO_SLIDES, ...HERO_SLIDES]
@@ -239,10 +239,10 @@ export function Hero() {
 
       <div className="hero__ui">
         <a href="#carte" className="hero__cta">
-          Commander
-          <span className="hero__cta-arrow" aria-hidden>
-            <IconArrowRight width={18} height={18} />
+          <span className="hero__cta-icon" aria-hidden>
+            <IconBag width={20} height={20} />
           </span>
+          Commander
         </a>
         <div className="hero__nav" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
           <span className="hero__count">

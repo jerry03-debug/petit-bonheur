@@ -102,13 +102,16 @@ export const HERO_SLIDES: HeroSlide[] = [
     bg: '#6e0f33',
     ink: '#ffbfd6',
     tone: 'dark',
-    // Fraîcheur : éclaboussure d'eau derrière le verre, glaçons et gouttes autour.
+    // Fraîcheur : éclaboussure rouge derrière le verre, glaçons et menthe autour.
     deco: [
       { src: D + 'eclaboussure.webp', x: 50, y: 72, size: 96, rotate: 0, depth: 0, centered: true },
-      { src: D + 'gouttes.webp', x: 78, y: 24, size: 22, rotate: 8, depth: 0 },
-      { src: D + 'glacon.webp', x: 20, y: 30, size: 15, rotate: -14, depth: 1 },
-      { src: D + 'glacon.webp', x: 84, y: 66, size: 12, rotate: 24, depth: 1 },
-      { src: D + 'glacon.webp', x: 12, y: 74, size: 18, rotate: 40, depth: 2 },
+      { src: D + 'gouttes.webp', x: 76, y: 18, size: 20, rotate: 8, depth: 0 },
+      { src: D + 'menthe-brin.webp', x: 8, y: 22, size: 20, rotate: -12, depth: 1 },
+      { src: D + 'glacon.webp', x: 24, y: 52, size: 11, rotate: -14, depth: 1 },
+      { src: D + 'glacon.webp', x: 82, y: 60, size: 13, rotate: 24, depth: 1 },
+      { src: D + 'menthe-feuille.webp', x: 84, y: 34, size: 11, rotate: 38, depth: 0 },
+      { src: D + 'menthe-feuille.webp', x: 66, y: 80, size: 15, rotate: -150, depth: 2 },
+      { src: D + 'glacon.webp', x: 10, y: 74, size: 17, rotate: 40, depth: 2 },
     ],
   },
 ]
