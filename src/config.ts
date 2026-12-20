@@ -5,7 +5,7 @@
 export const RESTAURANT = {
   name: 'Le Petit Bonheur',
   kind: 'Restaurant ivoirien',
-  services: 'Livraison · À emporter · Traiteur',
+  services: 'Livraison · À récupérer sur place · Traiteur',
   tagline: 'Le goût du moment',
   address: 'Mermoz, derrière l’école IAM',
   city: 'Dakar, Sénégal',

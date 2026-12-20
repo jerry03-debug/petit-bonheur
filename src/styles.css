@@ -505,7 +505,13 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
    ========================================================= */
 
 .hero {
+  /* Bande du nom du plat, puis le plat dessous, puis le bouton Commander */
+  --words-top: calc(var(--header-h) + 62px);
+  --band: clamp(4rem, min(19vw, 17vh), 12.5rem);
+  --dish-top: calc(var(--words-top) + var(--band) * 0.8 + 2vh);
+  --ui-space: 104px;
   position: relative;
+  container-type: size;
   height: 100svh;
   min-height: 620px;
   max-height: 1100px;
@@ -565,37 +571,37 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
 
 .hero__words {
   position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  align-items: flex-start;
+  inset: 0 0 auto;
+  z-index: 7;
+  padding-top: var(--words-top);
   pointer-events: none;
-  padding-top: 19vh;
-}
-.hero__words--outline {
-  z-index: 4;
-  opacity: 0.42;
+  /* Les noms voisins s'effacent vers les bords */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
 }
 .hero__track {
   display: flex;
-  gap: 0.18em;
+  align-items: center;
+  gap: 0.45em;
+  height: calc(var(--band) * 0.8);
   white-space: nowrap;
   font-family: var(--display);
   font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
   font-weight: 900;
-  font-size: clamp(7rem, 23vw, 25rem);
+  font-size: var(--band);
   line-height: 0.8;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   will-change: transform;
 }
 .hero__word {
   display: inline-block;
-  transition: none;
-  word-spacing: 0.2em;
+  word-spacing: 0.12em;
+  opacity: 0.22;
+  transition: opacity 0.6s;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.18);
 }
-.hero__words--outline .hero__word {
-  color: transparent !important;
-  -webkit-text-stroke-width: 1.2px;
+.hero__word.is-active {
+  opacity: 1;
 }
 
 .hero__stage {
@@ -616,8 +622,8 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   inset: 0;
   display: grid;
   place-items: center;
-  padding-top: 18vh;
-  padding-bottom: 104px; /* place du bouton Commander, sous le plat */
+  padding-top: var(--dish-top);
+  padding-bottom: var(--ui-space); /* place du bouton Commander, sous le plat */
 }
 .hero__dish {
   position: relative;
@@ -633,7 +639,7 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(64vh, calc(82svh - 124px));
+  max-height: calc(100cqh - var(--dish-top) - var(--ui-space) - 8px);
   object-fit: contain;
   filter: drop-shadow(0 34px 34px rgba(0, 0, 0, 0.36)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.2)) saturate(1.08) contrast(1.04);
   user-select: none;
@@ -725,6 +731,8 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
 .hero__ui > .hero__nav {
   grid-column: 3;
   justify-self: end;
+  /* Laisse la place au bouton WhatsApp flottant, en bas à droite */
+  margin-right: max(0px, calc(92px - var(--pad)));
 }
 .hero__nav {
   display: flex;
@@ -796,44 +804,48 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
 
 @media (max-width: 760px) {
   .hero {
+    --words-top: calc(var(--header-h) + 54px);
+    --band: clamp(3.4rem, min(28vw, 14vh), 8rem);
+    --ui-space: 168px;
     min-height: 680px;
     max-height: none;
   }
   .hero__words {
-    padding-top: 25vh;
-  }
-  .hero__track {
-    font-size: clamp(6.5rem, 34vw, 12rem);
-  }
-  .hero__dish-wrap {
-    padding-top: 16vh;
-    padding-bottom: 8vh;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
   }
   .hero__dish {
     width: min(calc(var(--w) * 1.3), 96vw);
   }
-  .hero__dish img {
-    max-height: 48vh;
-  }
   .hero__top {
     font-size: 0.66rem;
   }
-  .hero__tagline {
+  .hero__tagline,
+  .hero__services {
     display: none;
   }
   .round-btn {
     width: 44px;
     height: 44px;
   }
+  /* Monté au-dessus du bouton WhatsApp flottant */
+  .hero__ui {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
   .hero__cta {
-    min-height: 54px;
-    padding-right: 24px;
-    gap: 10px;
-    font-size: 1.02rem;
+    min-height: 64px;
+    padding: 0 30px 0 8px;
+    gap: 12px;
+    font-size: 1.18rem;
+    background: var(--wa);
+    color: #fff;
+    box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(255, 255, 255, 0.32);
   }
   .hero__cta-icon {
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
+    background: #fff;
+    color: var(--wa);
   }
   /* Mobile : ← Commander → sur une ligne */
   .hero__ui > .hero__nav {
@@ -899,15 +911,253 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   padding-top: clamp(80px, 12vh, 140px);
 }
 .carte__intro {
-  margin-bottom: 48px;
+  margin-bottom: 28px;
 }
 .carte__note {
-  margin: 28px 0 0;
+  margin: 22px 0 0;
   max-width: 32em;
   color: var(--ink-2);
   font-size: 1.02rem;
   padding-left: 16px;
   border-left: 2px solid var(--ember);
+}
+
+/* ---------- Commander en 3 gestes (arrivée du bouton « Commander ») ---------- */
+
+.guide {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  scroll-margin-top: calc(var(--header-h) + 12px);
+}
+.guide__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--cream);
+}
+/* Flèche vers l'étape suivante */
+.guide__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  right: -13px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='none' stroke='%23e2562b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 2l3 3-3 3'/%3E%3C/svg%3E") no-repeat center;
+}
+.guide__n {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+.guide__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.25;
+}
+.guide__text b {
+  font-size: 0.98rem;
+}
+.guide__text small {
+  font-size: 0.84rem;
+  color: var(--ink-2);
+}
+
+/* Reproductions des vrais boutons (non cliquables) */
+.demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.demo--price {
+  padding: 0 4px 0 12px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+}
+.demo__plus {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ember);
+  color: #fff;
+}
+.demo--add {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--line) inset;
+}
+.demo--cart {
+  background: var(--ink);
+  color: var(--paper);
+}
+.demo--cart svg {
+  color: var(--ember-2);
+}
+.demo--wa {
+  background: var(--wa);
+  color: #fff;
+}
+
+@media (max-width: 1100px) {
+  .guide__step {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .guide__demo {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+@media (max-width: 760px) {
+  .carte__intro .display {
+    font-size: clamp(2.2rem, 10vw, 3rem);
+  }
+  .guide {
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .guide__step {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: 6px;
+    padding: 12px 6px 10px;
+    border-radius: 16px;
+  }
+  .guide__step:not(:last-child)::after {
+    right: -11px;
+    top: 30px;
+  }
+  .guide__n {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 18px;
+    height: 18px;
+    font-size: 0.66rem;
+  }
+  .guide__demo {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .demo {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 0.7rem;
+    gap: 4px;
+  }
+  .guide__text b {
+    font-size: 0.74rem;
+  }
+  .guide__text small {
+    display: none;
+  }
+  .guide__step {
+    padding: 12px 4px 10px;
+  }
+  .demo {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 0.68rem;
+    gap: 3px;
+  }
+  .demo svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+/* Bulle « touchez ici », après un clic sur Commander */
+.dish__buy {
+  position: relative;
+}
+.coach {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  bottom: calc(100% + 10px);
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 14px 30px -12px rgba(28, 20, 17, 0.55);
+  pointer-events: none;
+}
+.coach::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 26px;
+  border: 7px solid transparent;
+  border-top-color: var(--ink);
+}
+.dish__buy .coach {
+  top: calc(100% + 12px);
+  bottom: auto;
+}
+.dish__buy .coach::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: var(--ink);
+}
+.dish.is-coach .buy,
+.card.is-coach .card__add {
+  animation: coach-pulse 1.3s ease-out 0.7s 4;
+}
+@keyframes coach-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(226, 86, 43, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(226, 86, 43, 0);
+  }
+}
+.card__body .coach {
+  position: relative;
+  bottom: auto;
+  justify-self: center;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  white-space: normal;
+  text-align: center;
+  background: var(--ember);
+}
+.card__body .coach::after {
+  left: 50%;
+  translate: -50% 0;
+  border-top-color: var(--ember);
 }
 
 .catnav {
@@ -1079,7 +1329,7 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
 .dish:hover .dish__thumb img {
   transform: scale(1.06);
 }
-.carte > .wrap {
+.carte > .wrap:last-child {
   padding-bottom: 60px;
 }
 
@@ -1125,8 +1375,10 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   .dish__details {
     grid-column: 1;
   }
-  .buy-row {
+  .dish__buy {
     grid-column: 1 / -1;
+  }
+  .buy-row {
     margin-top: 4px;
   }
 }
@@ -1186,9 +1438,10 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   .cat__sticky {
     justify-items: start;
   }
+  /* Arrivée de « Commander » : le premier bouton « Ajouter » doit tenir à l'écran avec le guide */
   .cat {
-    padding: 44px 0 40px;
-    gap: 18px;
+    padding: 20px 0 40px;
+    gap: 12px;
   }
 }
 
@@ -1245,7 +1498,7 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   position: relative;
   flex: none;
   width: min(78vw, 330px);
-  aspect-ratio: 3 / 4.3;
+  aspect-ratio: 3 / 4;
   border-radius: 28px;
   overflow: hidden;
   scroll-snap-align: start;
@@ -1930,6 +2183,71 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   }
 }
 
+/* ---------- Contact WhatsApp ---------- */
+
+.wa-fab {
+  --lift: 0px;
+  position: fixed;
+  z-index: 59;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom) + var(--lift));
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(255, 255, 255, 0.9);
+  transition: bottom 0.35s var(--ease-out);
+}
+/* Le bouton « Ma commande » (60 px) occupe le bas : la pastille monte au-dessus */
+.wa-fab.is-raised {
+  --lift: 72px;
+}
+.wa-fab__tip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  translate: 8px -50%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, translate 0.2s var(--ease-out);
+}
+.wa-fab:hover .wa-fab__tip,
+.wa-fab:focus-visible .wa-fab__tip {
+  opacity: 1;
+  translate: 0 -50%;
+}
+@media (max-width: 560px) {
+  .wa-fab {
+    right: 14px;
+    width: 52px;
+    height: 52px;
+  }
+  .wa-fab svg {
+    width: 26px;
+    height: 26px;
+  }
+  .wa-fab.is-raised {
+    --lift: 70px;
+  }
+}
+/* La suggestion d'accompagnement occupe le bas de l'écran sur téléphone : la pastille s'efface le temps qu'elle disparaisse */
+@media (max-width: 760px) {
+  body:has(.suggest) .wa-fab {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+}
+
 /* ---------- Suggestion d'accompagnement ---------- */
 
 .suggest {
@@ -2239,21 +2557,38 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
 
 .fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 .field {
   display: grid;
-  gap: 3px;
-}
-.field--full {
-  grid-column: 1 / -1;
+  gap: 4px;
 }
 .field > span {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ink-3);
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+/* Retrait : l'adresse du restaurant à la place des champs */
+.pickup {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--cream);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.pickup svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ember);
+}
+.pickup b {
+  color: var(--ink);
 }
 .field input {
   height: 42px;
@@ -2403,19 +2738,9 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
     padding-inline: 16px;
     gap: 10px;
   }
-  /* Libellés gardés pour les lecteurs d'écran, masqués visuellement : le pied reste compact */
-  .field > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-  .field.has-error > span {
-    position: static;
-    width: auto;
-    height: auto;
-    clip: auto;
+  .seg button {
+    font-size: 0.86rem;
+    padding: 0 6px;
   }
   .btn--wa.btn--block {
     font-size: 0.92rem;
@@ -2450,7 +2775,9 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
     scroll-behavior: auto;
   }
   .deco__float,
-  .marquee__track {
+  .marquee__track,
+  .dish.is-coach .buy,
+  .card.is-coach .card__add {
     animation: none;
   }
   .hero__cta {

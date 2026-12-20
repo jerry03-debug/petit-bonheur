@@ -13,12 +13,11 @@ import { HERO_SLIDES, type Deco } from '../data/hero'
 import { RESTAURANT } from '../config'
 import { getItem } from '../data/menu'
 import { IconArrowLeft, IconArrowRight, IconBag } from './Icons'
+import { ORDER_ANCHOR, goToOrder } from './order'
 
 const N = HERO_SLIDES.length
 const TRACK = [...HERO_SLIDES, ...HERO_SLIDES]
 
-/** Les noms longs sont réduits pour rester lisibles d'un bord à l'autre. */
-const wordSize = (name: string) => `${Math.min(1, 7 / Math.max(name.length, 1))}em`
 const EASE = [0.76, 0, 0.24, 1] as const
 const DURATION = 1.15
 /** Pause entre deux balayages (3 s), plus la durée du balayage lui-même. */
@@ -48,20 +47,32 @@ export function Hero() {
     return vp.clientWidth / 2 - (el.offsetLeft + el.offsetWidth / 2)
   }, [])
 
+  /** Chaque nom est réduit juste ce qu'il faut pour tenir en entier dans la largeur de l'écran. */
+  const fit = useCallback(() => {
+    const vp = viewport.current
+    if (!vp) return
+    const max = vp.clientWidth * 0.9
+    words.current.forEach((el) => {
+      if (!el) return
+      el.style.fontSize = '1em'
+      const w = el.offsetWidth
+      if (w > max) el.style.fontSize = `${(max / w).toFixed(3)}em`
+    })
+  }, [])
+
+  const posRef = useRef(pos)
+  posRef.current = pos
   useLayoutEffect(() => {
-    const sync = () => x.set(targetFor(pos))
+    const sync = () => {
+      fit()
+      if (!busy.current) x.set(targetFor(posRef.current))
+    }
     sync()
     window.addEventListener('resize', sync)
     document.fonts?.ready.then(sync)
     return () => window.removeEventListener('resize', sync)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Un nom modifié dans la carte change la largeur des mots : on recentre.
-  useLayoutEffect(() => {
-    if (!busy.current) x.set(targetFor(pos))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [namesKey])
+    // Un nom modifié dans la carte change la largeur des mots : on recalcule.
+  }, [namesKey, fit, targetFor, x])
 
   const go = useCallback(
     (step: 1 | -1) => {
@@ -158,17 +169,6 @@ export function Hero() {
       <div className="hero__light" aria-hidden />
       <div className="hero__grain" aria-hidden />
 
-      {/* Mots géants, derrière le plat */}
-      <div className="hero__words" ref={viewport} aria-hidden>
-        <motion.div className="hero__track" style={{ x }}>
-          {TRACK.map((s, i) => (
-            <span key={i} ref={(el) => void (words.current[i] = el)} className="hero__word" style={{ color: s.ink, fontSize: wordSize(names[i]) }}>
-              {names[i]}
-            </span>
-          ))}
-        </motion.div>
-      </div>
-
       {/* Ingrédients éparpillés + plat */}
       <div className="hero__stage" aria-hidden>
         <AnimatePresence initial={false} custom={dir}>
@@ -203,11 +203,11 @@ export function Hero() {
         </AnimatePresence>
       </div>
 
-      {/* Contours des mots, devant le plat : le texte « passe derrière » */}
-      <div className="hero__words hero__words--outline" aria-hidden>
+      {/* Nom du plat, au-dessus du plat : toujours lisible */}
+      <div className="hero__words" ref={viewport} aria-hidden>
         <motion.div className="hero__track" style={{ x }}>
           {TRACK.map((s, i) => (
-            <span key={i} className="hero__word" style={{ WebkitTextStrokeColor: s.ink, fontSize: wordSize(names[i]) }}>
+            <span key={i} ref={(el) => void (words.current[i] = el)} className={`hero__word${i % N === active ? ' is-active' : ''}`} style={{ color: s.ink }}>
               {names[i]}
             </span>
           ))}
@@ -230,7 +230,8 @@ export function Hero() {
       {/* Interface */}
       <div className="hero__top">
         <p>
-          {RESTAURANT.kind} · {RESTAURANT.services}
+          {RESTAURANT.kind}
+          <span className="hero__services"> · {RESTAURANT.services}</span>
           <br />
           <span>Mermoz, Dakar</span>
         </p>
@@ -238,7 +239,7 @@ export function Hero() {
       </div>
 
       <div className="hero__ui">
-        <a href="#carte" className="hero__cta">
+        <a href={`#${ORDER_ANCHOR}`} className="hero__cta" onClick={goToOrder}>
           <span className="hero__cta-icon" aria-hidden>
             <IconBag width={20} height={20} />
           </span>

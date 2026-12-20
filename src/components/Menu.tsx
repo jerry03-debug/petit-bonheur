@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { CATEGORIES, SIDES_CATEGORY, formatPrice, getItem, hasFormats, itemsOf, priceOf, type Category, type CategoryId, type MenuItem } from '../data/menu'
 import { SIDES_SOLD_SEPARATELY } from '../config'
 import { useCart } from '../cart/cart'
 import { QuickAdd } from './AddControl'
-import { IconBag, IconCheck, IconPlus } from './Icons'
+import { IconBag, IconCheck, IconPlus, IconWhatsApp } from './Icons'
 import { useCutout, useMediaQuery } from './useCutout'
+import { ORDER_ANCHOR, ORDER_EVENT } from './order'
 
 /** Plat dont la photo illustre la catégorie (elle suit les photos ajoutées dans l'interface de gestion). */
 const VISUALS: Record<string, { dish: string; tint: string }> = {
@@ -31,6 +32,21 @@ export function Menu() {
   const navRef = useRef<HTMLDivElement>(null)
   // Sur téléphone : les plats en cartes photo qui défilent sur le côté.
   const compact = useMediaQuery('(max-width: 760px)')
+  const { lastAdded } = useCart()
+
+  // Après « Commander » : le premier bouton « Ajouter » est mis en évidence quelques secondes.
+  const [coach, setCoach] = useState(0)
+  useEffect(() => {
+    const on = () => setCoach(Date.now())
+    window.addEventListener(ORDER_EVENT, on)
+    return () => window.removeEventListener(ORDER_EVENT, on)
+  }, [])
+  useEffect(() => {
+    if (!coach) return
+    const t = setTimeout(() => setCoach(0), 7000)
+    return () => clearTimeout(t)
+  }, [coach])
+  useEffect(() => setCoach(0), [lastAdded])
 
   // Suivi de la catégorie visible
   useEffect(() => {
@@ -61,15 +77,14 @@ export function Menu() {
       <div className="carte__intro wrap">
         <p className="kicker">La carte</p>
         <h2 className="display">
-          Choisissez.
+          Ajoutez vos plats,
           <br />
-          <em>On s’occupe du feu.</em>
+          <em>envoyez sur WhatsApp.</em>
         </h2>
-        <p className="carte__note">
-          {compact ? 'Choisissez la portion, puis « Ajouter ».' : 'Touchez un prix : le plat s’ajoute à votre commande.'}
-          {SIDES_SOLD_SEPARATELY && ' Les accompagnements se commandent à part.'}
-        </p>
+        {SIDES_SOLD_SEPARATELY && <p className="carte__note">Les accompagnements se commandent à part.</p>}
       </div>
+
+      <OrderGuide compact={compact} />
 
       <nav className="catnav" aria-label="Catégories de la carte">
         <div className="catnav__inner" ref={navRef}>
@@ -84,6 +99,7 @@ export function Menu() {
       <div className="wrap">
         {sections().map((c, ci) => {
           const v = categoryVisual(c.id)
+          const first = ci === 0
           return (
             <section key={c.id} id={`cat-${c.id}`} className={`cat${ci % 2 ? ' cat--flip' : ''}`} aria-labelledby={`t-${c.id}`}>
               <div className="cat__visual" style={{ ['--tint' as string]: v.tint }}>
@@ -98,11 +114,11 @@ export function Menu() {
 
               <div className="cat__list">
                 {compact ? (
-                  <DishDeck items={itemsOf(c.id)} tint={v.tint} label={c.title} />
+                  <DishDeck items={itemsOf(c.id)} tint={v.tint} label={c.title} first={first} coach={first ? coach : 0} />
                 ) : (
                   <ul className="dishes">
                     {withThumbs(c.id).map(({ item, thumb }, i) => (
-                      <DishRow key={item.id} item={item} index={i} thumb={thumb} />
+                      <DishRow key={item.id} item={item} index={i} thumb={thumb} first={first && i === 0} coach={first && i === 0 ? coach : 0} />
                     ))}
                   </ul>
                 )}
@@ -127,10 +143,10 @@ function withThumbs(category: CategoryId) {
   })
 }
 
-function DishRow({ item, index, thumb }: { item: MenuItem; index: number; thumb: boolean }) {
+function DishRow({ item, index, thumb, first, coach }: { item: MenuItem; index: number; thumb: boolean; first: boolean; coach: number }) {
   return (
     <motion.li
-      className="dish"
+      className={`dish${coach ? ' is-coach' : ''}`}
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-8%' }}
@@ -139,7 +155,10 @@ function DishRow({ item, index, thumb }: { item: MenuItem; index: number; thumb:
       <div className="dish__text">
         <h4 className="dish__name">{item.name}</h4>
         {item.details && <p className="dish__details">{item.details}</p>}
-        <QuickAdd item={item} />
+        <div className="dish__buy" data-first-add={first || undefined}>
+          <QuickAdd item={item} />
+          <CoachTip show={!!coach} text={hasFormats(item) ? 'Touchez une portion pour l’ajouter' : 'Touchez le prix pour l’ajouter'} />
+        </div>
       </div>
       {thumb && item.image && (
         <div className="dish__thumb" aria-hidden>
@@ -169,9 +188,13 @@ function CategoryImage({ src }: { src: string }) {
 /* ---------- Téléphone : cartes photo ---------- */
 
 /** Rangée de cartes qui défilent au doigt, avec la position (3 / 8) pour montrer qu'il y a une suite. */
-function DishDeck({ items, tint, label }: { items: MenuItem[]; tint: string; label: string }) {
+function DishDeck({ items, tint, label, first, coach }: { items: MenuItem[]; tint: string; label: string; first: boolean; coach: number }) {
   const track = useRef<HTMLUListElement>(null)
   const [index, setIndex] = useState(0)
+  // La carte mise en évidence est la première : on y revient si le visiteur avait fait défiler.
+  useEffect(() => {
+    if (coach) track.current?.scrollTo({ left: 0, behavior: 'smooth' })
+  }, [coach])
   const onScroll = () => {
     const el = track.current
     const first = el?.firstElementChild as HTMLElement | null
@@ -182,8 +205,8 @@ function DishDeck({ items, tint, label }: { items: MenuItem[]; tint: string; lab
   return (
     <div className="deck">
       <ul className="deck__track" ref={track} onScroll={onScroll} aria-label={`${label} : ${items.length} plats`}>
-        {items.map((item) => (
-          <DishCard key={item.id} item={item} tint={tint} />
+        {items.map((item, i) => (
+          <DishCard key={item.id} item={item} tint={tint} first={first && i === 0} coach={first && i === 0 ? coach : 0} />
         ))}
       </ul>
       {items.length > 1 && (
@@ -205,7 +228,7 @@ function DishDeck({ items, tint, label }: { items: MenuItem[]; tint: string; lab
  * Carte d'un plat : sa photo en grand. Plusieurs portions : on choisit la portion
  * (la première est présélectionnée), puis un seul bouton « Ajouter » avec le prix choisi.
  */
-function DishCard({ item, tint }: { item: MenuItem; tint: string }) {
+function DishCard({ item, tint, first, coach }: { item: MenuItem; tint: string; first: boolean; coach: number }) {
   const { add, lines } = useCart()
   const formats = hasFormats(item) ? item.formats : null
   const [formatId, setFormatId] = useState(formats?.[0].id)
@@ -222,7 +245,7 @@ function DishCard({ item, tint }: { item: MenuItem; tint: string }) {
 
   const current = formats?.find((f) => f.id === formatId)
   return (
-    <li className={`card${cutout ? ' card--cutout' : ''}${item.image ? '' : ' card--plain'}`} style={{ ['--tint' as string]: tint }}>
+    <li className={`card${cutout ? ' card--cutout' : ''}${item.image ? '' : ' card--plain'}${coach ? ' is-coach' : ''}`} style={{ ['--tint' as string]: tint }}>
       {item.image ? <img className="card__img" src={item.image.src} alt="" loading="lazy" /> : <span className="card__mono">{item.name.charAt(0)}</span>}
       {inCart > 0 && (
         <span className="card__badge" aria-label={`${inCart} dans votre commande`}>
@@ -241,8 +264,10 @@ function DishCard({ item, tint }: { item: MenuItem; tint: string }) {
             ))}
           </div>
         )}
+        <CoachTip show={!!coach} text={formats ? 'Choisissez la portion, puis touchez « Ajouter »' : 'Touchez « Ajouter »'} />
         <button
           type="button"
+          data-first-add={first || undefined}
           className={`card__add${flash ? ' is-flash' : ''}`}
           onClick={() => {
             add(item.id, formatId)
@@ -262,6 +287,88 @@ function DishCard({ item, tint }: { item: MenuItem; tint: string }) {
         </button>
       </div>
     </li>
+  )
+}
+
+/* ---------- Comment commander ---------- */
+
+/**
+ * Les 3 gestes, avec la reproduction des vrais boutons du site : le visiteur sait quoi toucher.
+ * C'est ici qu'arrive le bouton « Commander » du haut de page.
+ */
+function OrderGuide({ compact }: { compact: boolean }) {
+  // Prix d'exemple : celui du premier plat de la carte, pour que le bouton montré ressemble au vrai.
+  const sample = itemsOf(CATEGORIES[0]?.id ?? 'braises')[0]
+  const samplePrice = sample ? priceOf(sample, hasFormats(sample) ? sample.formats[0].id : undefined) : 0
+  return (
+    <div className="wrap">
+      <ol id={ORDER_ANCHOR} className="guide" aria-label="Commander en 3 étapes">
+        <li className="guide__step">
+          <span className="guide__n">1</span>
+          <span className="guide__demo" aria-hidden>
+            {compact ? (
+              <span className="demo demo--add">
+                <IconPlus width={14} height={14} /> Ajouter
+              </span>
+            ) : (
+              <span className="demo demo--price">
+                {formatPrice(samplePrice)}
+                <span className="demo__plus">
+                  <IconPlus width={12} height={12} />
+                </span>
+              </span>
+            )}
+          </span>
+          <span className="guide__text">
+            <b>{compact ? 'Ajoutez vos plats' : 'Touchez un prix'}</b>
+            <small>{compact ? 'portion, puis « Ajouter »' : 'le plat s’ajoute à votre commande'}</small>
+          </span>
+        </li>
+        <li className="guide__step">
+          <span className="guide__n">2</span>
+          <span className="guide__demo" aria-hidden>
+            <span className="demo demo--cart">
+              <IconBag width={14} height={14} /> Ma commande
+            </span>
+          </span>
+          <span className="guide__text">
+            <b>Ouvrez « Ma commande »</b>
+            <small>{compact ? 'en bas de l’écran' : 'en bas de l’écran : livraison ou à récupérer sur place'}</small>
+          </span>
+        </li>
+        <li className="guide__step">
+          <span className="guide__n">3</span>
+          <span className="guide__demo" aria-hidden>
+            <span className="demo demo--wa">
+              <IconWhatsApp width={14} height={14} /> Envoyer
+            </span>
+          </span>
+          <span className="guide__text">
+            <b>Envoyez sur WhatsApp</b>
+            <small>{compact ? 'le restaurant confirme' : 'le restaurant confirme votre commande'}</small>
+          </span>
+        </li>
+      </ol>
+    </div>
+  )
+}
+
+/** Bulle qui pointe le bouton à toucher, après un clic sur « Commander ». */
+function CoachTip({ show, text }: { show: boolean; text: string }) {
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.span
+          className="coach"
+          role="status"
+          initial={{ opacity: 0, y: 8, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1, transition: { delay: 0.7, type: 'spring', stiffness: 360, damping: 24 } }}
+          exit={{ opacity: 0, y: 6, transition: { duration: 0.2 } }}
+        >
+          {text}
+        </motion.span>
+      )}
+    </AnimatePresence>
   )
 }
 

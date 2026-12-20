@@ -3,7 +3,7 @@ import { CartProvider } from './cart/cart'
 import { loadLatestMenu, useMenuVersion } from './data/menu'
 import { Hero } from './components/Hero'
 import { Menu } from './components/Menu'
-import { CartButton, CartDrawer, SideSuggestion } from './components/Cart'
+import { CartButton, CartDrawer, ContactButton, SideSuggestion } from './components/Cart'
 import { Footer, Header, HowTo, Maison, Marquee, Visit } from './components/Sections'
 
 export function App() {
@@ -26,6 +26,7 @@ export function App() {
       </main>
       <Footer />
       <SideSuggestion />
+      <ContactButton />
       <CartButton />
       <CartDrawer />
     </CartProvider>

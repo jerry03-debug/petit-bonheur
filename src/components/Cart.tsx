@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { OTHER_AREA, buildWhatsAppMessage, missingForDelivery, useCart, type ResolvedLine } from '../cart/cart'
+import { OTHER_AREA, PICKUP_LABEL, buildWhatsAppMessage, missingForDelivery, useCart, type ResolvedLine } from '../cart/cart'
 import { AreaPicker } from './AreaPicker'
+import { ORDER_ANCHOR, goToOrder } from './order'
 import { CATEGORIES, formatPrice, getItem, hasFormats, type MenuItem } from '../data/menu'
-import { whatsappUrl } from '../config'
+import { RESTAURANT, whatsappUrl } from '../config'
 import { FormatChips } from './AddControl'
-import { IconArrowDown, IconArrowRight, IconBag, IconClose, IconMinus, IconPlus, IconTrash, IconWhatsApp } from './Icons'
+import { IconArrowDown, IconArrowRight, IconBag, IconClose, IconMinus, IconPin, IconPlus, IconTrash, IconWhatsApp } from './Icons'
 
 /* ---------- Bouton flottant ---------- */
 
@@ -38,6 +39,41 @@ export function CartButton() {
             Finaliser <IconArrowRight width={16} height={16} />
           </span>
         </motion.button>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/* ---------- Contact WhatsApp (une question, sans commander) ---------- */
+
+const CONTACT_TEXT = `Bonjour ${RESTAURANT.name}, `
+
+/**
+ * Pastille WhatsApp en bas à droite, toujours affichée (sauf sous le tiroir de commande).
+ * Elle se place au-dessus du bouton « Ma commande » quand il est là ; dans le hero,
+ * les flèches et le bouton Commander lui laissent la place.
+ */
+export function ContactButton() {
+  const { count, isOpen } = useCart()
+  return (
+    <AnimatePresence>
+      {!isOpen && (
+        <motion.a
+          className={`wa-fab${count > 0 ? ' is-raised' : ''}`}
+          href={whatsappUrl(CONTACT_TEXT)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Une question ? Écrire au restaurant sur WhatsApp (${RESTAURANT.whatsappDisplay})`}
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.4, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+        >
+          <IconWhatsApp width={28} height={28} />
+          <span className="wa-fab__tip" aria-hidden>
+            Une question ?
+          </span>
+        </motion.a>
       )}
     </AnimatePresence>
   )
@@ -237,8 +273,17 @@ export function CartDrawer() {
               {lines.length === 0 ? (
                 <div className="drawer__empty">
                   <p>Votre commande est vide.</p>
-                  <a href="#carte" className="btn btn--ghost" onClick={close}>
-                    Voir la carte
+                  <a
+                    href={`#${ORDER_ANCHOR}`}
+                    className="btn btn--ghost"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      close()
+                      // Le défilement est verrouillé tant que le tiroir est ouvert.
+                      setTimeout(goToOrder, 60)
+                    }}
+                  >
+                    Choisir des plats
                   </a>
                 </div>
               ) : (
@@ -281,48 +326,45 @@ export function CartDrawer() {
                       setShowMissing(false)
                     }}
                   >
-                    {m === 'livraison' ? 'Livraison' : 'À emporter'}
+                    {m === 'livraison' ? 'Livraison' : PICKUP_LABEL}
                   </button>
                 ))}
                 <span className={`seg__thumb${details.mode === 'emporter' ? ' is-right' : ''}`} aria-hidden />
               </div>
 
-              <div className="fields">
-                {details.mode === 'livraison' && (
-                  <>
-                    {/* Pas de <label> autour : un clic sur une option redonnerait le focus au champ et rouvrirait la liste. */}
-                    <div className={`field field--full${showMissing && missing === 'area' ? ' has-error' : ''}`}>
-                      <span id="area-label">Quartier de livraison</span>
-                      <AreaPicker
-                        ref={areaRef}
-                        labelledBy="area-label"
-                        value={details.area}
-                        onChange={(area) => setDetails({ area })}
-                        invalid={showMissing && missing === 'area'}
-                      />
-                    </div>
-                    <label className={`field field--full${showMissing && missing === 'address' ? ' has-error' : ''}`}>
-                      <span>{details.area === OTHER_AREA ? 'Quartier et adresse' : 'Précisions (rue, villa, repère)'}</span>
-                      <input
-                        ref={addressRef}
-                        value={details.address}
-                        onChange={(e) => setDetails({ address: e.target.value })}
-                        placeholder={details.area === OTHER_AREA ? 'Votre quartier, rue, repère' : 'Ex. villa 12, près de la pharmacie'}
-                        autoComplete="street-address"
-                        aria-invalid={showMissing && missing === 'address'}
-                      />
-                    </label>
-                  </>
-                )}
-                <label className="field">
-                  <span>Nom (optionnel)</span>
-                  <input value={details.name} onChange={(e) => setDetails({ name: e.target.value })} placeholder="Votre prénom" autoComplete="given-name" />
-                </label>
-                <label className="field">
-                  <span>Note</span>
-                  <input value={details.note} onChange={(e) => setDetails({ note: e.target.value })} placeholder="Ex. piment à part" />
-                </label>
-              </div>
+              {details.mode === 'livraison' ? (
+                <div className="fields">
+                  {/* Pas de <label> autour : un clic sur une option redonnerait le focus au champ et rouvrirait la liste. */}
+                  <div className={`field${showMissing && missing === 'area' ? ' has-error' : ''}`}>
+                    <span id="area-label">Quartier de livraison</span>
+                    <AreaPicker
+                      ref={areaRef}
+                      labelledBy="area-label"
+                      value={details.area}
+                      onChange={(area) => setDetails({ area })}
+                      invalid={showMissing && missing === 'area'}
+                    />
+                  </div>
+                  <label className={`field${showMissing && missing === 'address' ? ' has-error' : ''}`}>
+                    <span>{details.area === OTHER_AREA ? 'Adresse de livraison (quartier, rue, repère)' : 'Adresse de livraison'}</span>
+                    <input
+                      ref={addressRef}
+                      value={details.address}
+                      onChange={(e) => setDetails({ address: e.target.value })}
+                      placeholder={details.area === OTHER_AREA ? 'Votre quartier, rue, repère' : 'Rue, villa, repère (ex. près de la pharmacie)'}
+                      autoComplete="street-address"
+                      aria-invalid={showMissing && missing === 'address'}
+                    />
+                  </label>
+                </div>
+              ) : (
+                <p className="pickup">
+                  <IconPin width={18} height={18} />
+                  <span>
+                    À récupérer au restaurant : <b>{RESTAURANT.address}</b>
+                  </span>
+                </p>
+              )}
 
               <div className="sum">
                 {details.mode === 'livraison' && (

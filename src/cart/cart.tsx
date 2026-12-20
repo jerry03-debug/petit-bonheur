@@ -11,6 +11,9 @@ export interface CartLine {
 
 export type OrderMode = 'livraison' | 'emporter'
 
+/** Libellé du retrait, partout sur le site et dans le message. */
+export const PICKUP_LABEL = 'À récupérer sur place'
+
 /** Valeur de `area` quand le quartier du client n'est pas dans la grille : frais confirmés par le restaurant. */
 export const OTHER_AREA = '__autre'
 
@@ -20,8 +23,6 @@ export interface OrderDetails {
   area: string
   /** Précisions d'adresse (rue, villa, repère). Obligatoire si le quartier n'est pas dans la liste. */
   address: string
-  name: string
-  note: string
 }
 
 interface State {
@@ -40,7 +41,7 @@ type Action =
 const STORAGE_KEY = 'lpb-commande-v1'
 const lineKey = (itemId: string, formatId?: string) => (formatId ? `${itemId}::${formatId}` : itemId)
 
-const initial: State = { lines: [], details: { mode: 'livraison', area: '', address: '', name: '', note: '' } }
+const initial: State = { lines: [], details: { mode: 'livraison', area: '', address: '' } }
 
 /** Ne garde que les lignes dont le plat et le format existent encore dans la carte. */
 function sanitize(raw: unknown): State {
@@ -52,7 +53,16 @@ function sanitize(raw: unknown): State {
     if (hasFormats(item)) return item.formats.some((fm) => fm.id === l.formatId)
     return !l.formatId
   })
-  return { lines, details: { ...initial.details, ...(r.details ?? {}) } }
+  const d: Partial<OrderDetails> = r.details && typeof r.details === 'object' ? r.details : {}
+  const text = (v: unknown, fallback: string) => (typeof v === 'string' ? v : fallback)
+  return {
+    lines,
+    details: {
+      mode: d.mode === 'emporter' ? 'emporter' : 'livraison',
+      area: text(d.area, initial.details.area),
+      address: text(d.address, initial.details.address),
+    },
+  }
 }
 
 function merge(lines: CartLine[], line: CartLine): CartLine[] {
@@ -118,7 +128,7 @@ export interface Delivery {
   area?: DeliveryArea
   /** Quartier hors liste : frais à confirmer par le restaurant. */
   other: boolean
-  /** Frais connus (0 pour « à emporter »), null s'ils restent à confirmer ou si aucun quartier n'est choisi. */
+  /** Frais connus (0 pour un retrait sur place), null s'ils restent à confirmer ou si aucun quartier n'est choisi. */
   fee: number | null
 }
 
@@ -161,10 +171,8 @@ export function buildWhatsAppMessage(lines: ResolvedLine[], details: OrderDetail
       out.push(bold(`Adresse : ${precise || 'à préciser'}`))
     }
   } else {
-    out.push(bold(`Total estimé : ${formatPrice(subtotal)}`), '', bold('À emporter'))
+    out.push(bold(`Total estimé : ${formatPrice(subtotal)}`), '', bold(PICKUP_LABEL))
   }
-  if (clean(details.name)) out.push(`Nom : ${bold(clean(details.name))}`)
-  if (clean(details.note)) out.push(`Note : ${clean(details.note)}`)
   return out.join('\n')
 }
 

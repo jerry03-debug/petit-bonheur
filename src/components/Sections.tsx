@@ -6,6 +6,7 @@ import { useCutout } from './useCutout'
 import { buildWhatsAppMessage, resolve, useCart, type ResolvedLine } from '../cart/cart'
 import { MENU, getItem, hasFormats } from '../data/menu'
 import { IconBag, IconPhone, IconPin, IconWhatsApp } from './Icons'
+import { ORDER_ANCHOR, goToOrder } from './order'
 
 /** Affiche le message comme WhatsApp : *texte* en gras. */
 function whatsappRich(text: string) {
@@ -51,7 +52,7 @@ export function Header() {
         <a className="icon-btn icon-btn--line" href={RESTAURANT.phoneHref} aria-label={`Appeler le ${RESTAURANT.phoneDisplay}`}>
           <IconPhone />
         </a>
-        <button type="button" className="pill-btn" onClick={count ? open : () => document.getElementById('carte')?.scrollIntoView({ behavior: 'smooth' })}>
+        <button type="button" className="pill-btn" onClick={count ? open : () => goToOrder()}>
           <IconBag width={18} height={18} />
           <span>{count ? `Ma commande · ${count}` : 'Commander'}</span>
         </button>
@@ -147,7 +148,7 @@ function sampleLines(): ResolvedLine[] {
 export function HowTo() {
   const { count, open, lines, details } = useCart()
   const preview = count > 0 ? lines : sampleLines()
-  const message = buildWhatsAppMessage(preview, count > 0 ? details : { mode: 'livraison', area: 'Mermoz', address: '', name: '', note: '' })
+  const message = buildWhatsAppMessage(preview, count > 0 ? details : { mode: 'livraison', area: 'Mermoz', address: '' })
 
   return (
     <section id="commander" className="howto">
@@ -168,7 +169,7 @@ export function HowTo() {
                 <IconWhatsApp /> Finaliser ma commande
               </button>
             ) : (
-              <a className="btn btn--light" href="#carte">
+              <a className="btn btn--light" href={`#${ORDER_ANCHOR}`} onClick={goToOrder}>
                 Composer ma commande
               </a>
             )}
@@ -215,7 +216,7 @@ export function Visit() {
           <h2 className="display display--md">
             Livré chez vous,
             <br />
-            <em>ou prêt à emporter.</em>
+            <em>ou à récupérer sur place.</em>
           </h2>
           <p className="lead">
             Pas de service sur place : on vous livre, ou vous passez récupérer votre commande à Mermoz. Pour vos événements, le restaurant fait aussi traiteur.
@@ -226,7 +227,7 @@ export function Visit() {
                 <IconWhatsApp /> Finaliser ma commande
               </button>
             ) : (
-              <a className="btn btn--wa" href="#carte">
+              <a className="btn btn--wa" href={`#${ORDER_ANCHOR}`} onClick={goToOrder}>
                 <IconBag /> Composer ma commande
               </a>
             )}
