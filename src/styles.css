@@ -18,7 +18,7 @@
   --wa-hover: #17573a;
 
   --display: 'Fraunces Variable', 'Fraunces', Georgia, serif;
-  --sans: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
+  --sans: 'Lato', system-ui, sans-serif;
 
   --header-h: 72px;
   --radius: 22px;
@@ -993,6 +993,10 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   line-height: 0.85;
   letter-spacing: -0.045em;
 }
+.cat__title--long {
+  font-size: clamp(2.2rem, 3.7vw, 3.8rem);
+  letter-spacing: -0.035em;
+}
 .cat__title em {
   display: block;
   font-weight: 400;
@@ -1018,6 +1022,11 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   max-height: min(56vh, 500px);
   object-fit: contain;
   filter: drop-shadow(0 30px 30px rgba(60, 30, 10, 0.28)) drop-shadow(0 6px 8px rgba(60, 30, 10, 0.18));
+}
+
+.cat__img--photo img {
+  border-radius: 28px;
+  filter: drop-shadow(0 24px 26px rgba(60, 30, 10, 0.3));
 }
 
 .dishes {

@@ -138,29 +138,33 @@ export function missingForDelivery(details: OrderDetails): 'area' | 'address' | 
   return null
 }
 
-/** Message WhatsApp, au format convenu avec le restaurant. */
+/** Gras WhatsApp : *texte*. Les astérisques saisis par le client sont retirés pour ne pas casser la mise en forme. */
+const bold = (text: string) => `*${text}*`
+const clean = (text: string) => text.replace(/\*/g, '').trim()
+
+/** Message WhatsApp, au format convenu avec le restaurant. L'essentiel (plats, total, adresse) est en gras. */
 export function buildWhatsAppMessage(lines: ResolvedLine[], details: OrderDetails): string {
   const subtotal = lines.reduce((sum, l) => sum + l.subtotal, 0)
   const rows = lines.map(
-    (l) => `• ${l.qty} × ${l.item.name}${l.formatName ? ` · ${l.formatName}` : ''} (${formatPrice(l.subtotal)})`,
+    (l) => `• ${bold(`${l.qty} × ${l.item.name}${l.formatName ? ` · ${l.formatName}` : ''}`)} (${formatPrice(l.subtotal)})`,
   )
   const out = [`Bonjour ${RESTAURANT.name}, je souhaite commander :`, '', ...rows, '']
-  const precise = details.address.trim()
+  const precise = clean(details.address)
   if (details.mode === 'livraison') {
     const d = deliveryOf(details)
     out.push(`Commande : ${formatPrice(subtotal)}`)
     if (d.area) {
-      out.push(`Livraison (${d.area.zone}) : ${formatPrice(d.area.fee)}`, `Total estimé : ${formatPrice(subtotal + d.area.fee)}`, '')
-      out.push(`Adresse : ${d.area.name}${precise ? `, ${precise}` : ''}`)
+      out.push(`Livraison (${d.area.zone}) : ${formatPrice(d.area.fee)}`, bold(`Total estimé : ${formatPrice(subtotal + d.area.fee)}`), '')
+      out.push(bold(`Adresse : ${d.area.name}${precise ? `, ${precise}` : ''}`))
     } else {
-      out.push('Livraison : frais à confirmer', `Total estimé hors livraison : ${formatPrice(subtotal)}`, '')
-      out.push(`Adresse : ${precise || 'à préciser'}`)
+      out.push(`Livraison : ${bold('frais à confirmer')}`, bold(`Total estimé hors livraison : ${formatPrice(subtotal)}`), '')
+      out.push(bold(`Adresse : ${precise || 'à préciser'}`))
     }
   } else {
-    out.push(`Total estimé : ${formatPrice(subtotal)}`, '', 'À emporter')
+    out.push(bold(`Total estimé : ${formatPrice(subtotal)}`), '', bold('À emporter'))
   }
-  if (details.name.trim()) out.push(`Nom : ${details.name.trim()}`)
-  if (details.note.trim()) out.push(`Note : ${details.note.trim()}`)
+  if (clean(details.name)) out.push(`Nom : ${bold(clean(details.name))}`)
+  if (clean(details.note)) out.push(`Note : ${clean(details.note)}`)
   return out.join('\n')
 }
 

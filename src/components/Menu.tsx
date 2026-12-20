@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { CATEGORIES, formatPrice, getItem, hasFormats, itemsOf, priceOf, type CategoryId, type MenuItem } from '../data/menu'
+import { CATEGORIES, SIDES_CATEGORY, formatPrice, getItem, hasFormats, itemsOf, priceOf, type Category, type CategoryId, type MenuItem } from '../data/menu'
 import { SIDES_SOLD_SEPARATELY } from '../config'
 import { useCart } from '../cart/cart'
 import { QuickAdd } from './AddControl'
@@ -13,7 +13,11 @@ const VISUALS: Record<string, { dish: string; tint: string }> = {
   fritures: { dish: 'garba', tint: '#f7dfae' },
   sauces: { dish: 'sauce-gombo', tint: '#dfe6c4' },
   jus: { dish: 'bissap', tint: '#f6cddb' },
+  [SIDES_CATEGORY]: { dish: 'alloco', tint: '#f0dcb4' },
 }
+
+/** Catégories de la carte, puis les accompagnements (leur propre onglet et leur section). */
+const sections = (): Category[] => (itemsOf(SIDES_CATEGORY).length ? [...CATEGORIES, { id: SIDES_CATEGORY, title: 'Accompagnements' }] : CATEGORIES)
 const DEFAULT_TINT = '#f3d9bf'
 
 function categoryVisual(category: CategoryId) {
@@ -38,7 +42,7 @@ export function Menu() {
       },
       { rootMargin: '-45% 0px -50% 0px' },
     )
-    CATEGORIES.forEach((c) => {
+    sections().forEach((c) => {
       const el = document.getElementById(`cat-${c.id}`)
       if (el) io.observe(el)
     })
@@ -69,7 +73,7 @@ export function Menu() {
 
       <nav className="catnav" aria-label="Catégories de la carte">
         <div className="catnav__inner" ref={navRef}>
-          {CATEGORIES.map((c) => (
+          {sections().map((c) => (
             <a key={c.id} href={`#cat-${c.id}`} data-cat={c.id} className={active === c.id ? 'is-active' : ''} aria-current={active === c.id ? 'true' : undefined}>
               {c.title}
             </a>
@@ -78,27 +82,17 @@ export function Menu() {
       </nav>
 
       <div className="wrap">
-        {CATEGORIES.map((c, ci) => {
+        {sections().map((c, ci) => {
           const v = categoryVisual(c.id)
           return (
             <section key={c.id} id={`cat-${c.id}`} className={`cat${ci % 2 ? ' cat--flip' : ''}`} aria-labelledby={`t-${c.id}`}>
               <div className="cat__visual" style={{ ['--tint' as string]: v.tint }}>
                 <div className="cat__sticky">
-                  <h3 id={`t-${c.id}`} className="cat__title">
+                  <h3 id={`t-${c.id}`} className={`cat__title${c.title.length > 12 ? ' cat__title--long' : ''}`}>
                     {c.title}
                     {c.subtitle && <em>{c.subtitle}</em>}
                   </h3>
-                  {v.image && (
-                    <motion.div
-                      className="cat__img"
-                      initial={{ opacity: 0, scale: 0.9, rotate: -4 }}
-                      whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
-                      viewport={{ once: true, margin: '-15%' }}
-                      transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                    >
-                      <img src={v.image.src} alt="" loading="lazy" />
-                    </motion.div>
-                  )}
+                  {v.image && <CategoryImage src={v.image.src} />}
                 </div>
               </div>
 
@@ -153,6 +147,22 @@ function DishRow({ item, index, thumb }: { item: MenuItem; index: number; thumb:
         </div>
       )}
     </motion.li>
+  )
+}
+
+/** Visuel de catégorie : une photo détourée est posée telle quelle, une photo avec fond reçoit des coins arrondis. */
+function CategoryImage({ src }: { src: string }) {
+  const cutout = useCutout(src)
+  return (
+    <motion.div
+      className={`cat__img${cutout ? '' : ' cat__img--photo'}`}
+      initial={{ opacity: 0, scale: 0.9, rotate: -4 }}
+      whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
+      viewport={{ once: true, margin: '-15%' }}
+      transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <img src={src} alt="" loading="lazy" />
+    </motion.div>
   )
 }
 

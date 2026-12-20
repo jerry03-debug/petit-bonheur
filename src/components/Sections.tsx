@@ -7,6 +7,11 @@ import { buildWhatsAppMessage, resolve, useCart, type ResolvedLine } from '../ca
 import { MENU, getItem, hasFormats } from '../data/menu'
 import { IconBag, IconPhone, IconPin, IconWhatsApp } from './Icons'
 
+/** Affiche le message comme WhatsApp : *texte* en gras. */
+function whatsappRich(text: string) {
+  return text.split(/(\*[^*\n]+\*)/g).map((part, i) => (part.length > 2 && part.startsWith('*') && part.endsWith('*') ? <b key={i}>{part.slice(1, -1)}</b> : part))
+}
+
 /* ---------- Logo ---------- */
 
 export function Wordmark({ compact = false }: { compact?: boolean }) {
@@ -189,7 +194,7 @@ export function HowTo() {
               <small>{count > 0 ? 'Votre commande' : 'Exemple de message'}</small>
             </span>
           </figcaption>
-          <p className="chat__bubble">{message.replace(/ ([:;!?])/g, '\u00a0$1')}</p>
+          <p className="chat__bubble">{whatsappRich(message.replace(/ ([:;!?])/g, '\u00a0$1'))}</p>
         </motion.figure>
       </div>
     </section>

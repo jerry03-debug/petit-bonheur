@@ -12,7 +12,7 @@
   --bad: #c0362c;
   --cream: #f1e7d8;
   --display: 'Fraunces Variable', Georgia, serif;
-  --sans: 'Manrope Variable', system-ui, sans-serif;
+  --sans: 'Lato', system-ui, sans-serif;
 }
 * {
   box-sizing: border-box;
