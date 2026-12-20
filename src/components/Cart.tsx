@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { buildWhatsAppMessage, useCart, type ResolvedLine } from '../cart/cart'
+import { OTHER_AREA, buildWhatsAppMessage, missingForDelivery, useCart, type ResolvedLine } from '../cart/cart'
+import { AreaPicker } from './AreaPicker'
 import { CATEGORIES, formatPrice, getItem, hasFormats, type MenuItem } from '../data/menu'
 import { whatsappUrl } from '../config'
 import { FormatChips } from './AddControl'
@@ -23,8 +24,8 @@ export function CartButton() {
           transition={{ type: 'spring', stiffness: 380, damping: 30 }}
           aria-label={`Ma commande : ${count} article${count > 1 ? 's' : ''}, ${formatPrice(total)}`}
         >
-          {lastAdded && <span key={lastAdded.at} className="cart-fab__ping" aria-hidden />}
-          <motion.span key={lastAdded?.at ?? 0} className="cart-fab__icon" initial={{ scale: 1.5, rotate: -12 }} animate={{ scale: 1, rotate: 0 }}>
+          {lastAdded && <span key={`ping-${lastAdded.at}`} className="cart-fab__ping" aria-hidden />}
+          <motion.span key={`icon-${lastAdded?.at ?? 0}`} className="cart-fab__icon" initial={{ scale: 1.5, rotate: -12 }} animate={{ scale: 1, rotate: 0 }}>
             <IconBag />
           </motion.span>
           <span className="cart-fab__label">
@@ -117,12 +118,13 @@ export function SideSuggestion() {
 
 export function CartDrawer() {
   const cart = useCart()
-  const { isOpen, close, lines, details, setDetails, total, count } = cart
+  const { isOpen, close, lines, details, setDetails, total, count, delivery, grandTotal } = cart
   const panel = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  const areaRef = useRef<HTMLInputElement>(null)
   const addressRef = useRef<HTMLInputElement>(null)
   const [hiddenBelow, setHiddenBelow] = useState(0)
-  const [addressError, setAddressError] = useState(false)
+  const [showMissing, setShowMissing] = useState(false)
   const [isDesktop, setDesktop] = useState(() => matchMedia('(min-width: 860px)').matches)
 
   useEffect(() => {
@@ -184,17 +186,17 @@ export function CartDrawer() {
   }, [isOpen, close])
 
   const message = buildWhatsAppMessage(lines, details)
-  const needsAddress = details.mode === 'livraison' && !details.address.trim()
+  const missing = missingForDelivery(details)
 
   const onSend = (e: React.MouseEvent) => {
     if (lines.length === 0) {
       e.preventDefault()
       return
     }
-    if (needsAddress) {
+    if (missing) {
       e.preventDefault()
-      setAddressError(true)
-      addressRef.current?.focus()
+      setShowMissing(true)
+      ;(missing === 'area' ? areaRef : addressRef).current?.focus()
     }
   }
 
@@ -276,7 +278,7 @@ export function CartDrawer() {
                     aria-checked={details.mode === m}
                     onClick={() => {
                       setDetails({ mode: m })
-                      setAddressError(false)
+                      setShowMissing(false)
                     }}
                   >
                     {m === 'livraison' ? 'Livraison' : 'À emporter'}
@@ -287,17 +289,30 @@ export function CartDrawer() {
 
               <div className="fields">
                 {details.mode === 'livraison' && (
-                  <label className={`field field--full${addressError && needsAddress ? ' has-error' : ''}`}>
-                    <span>Quartier / adresse de livraison</span>
-                    <input
-                      ref={addressRef}
-                      value={details.address}
-                      onChange={(e) => setDetails({ address: e.target.value })}
-                      placeholder="Ex. Mermoz Pyrotechnie, villa 12"
-                      autoComplete="street-address"
-                      aria-invalid={addressError && needsAddress}
-                    />
-                  </label>
+                  <>
+                    {/* Pas de <label> autour : un clic sur une option redonnerait le focus au champ et rouvrirait la liste. */}
+                    <div className={`field field--full${showMissing && missing === 'area' ? ' has-error' : ''}`}>
+                      <span id="area-label">Quartier de livraison</span>
+                      <AreaPicker
+                        ref={areaRef}
+                        labelledBy="area-label"
+                        value={details.area}
+                        onChange={(area) => setDetails({ area })}
+                        invalid={showMissing && missing === 'area'}
+                      />
+                    </div>
+                    <label className={`field field--full${showMissing && missing === 'address' ? ' has-error' : ''}`}>
+                      <span>{details.area === OTHER_AREA ? 'Quartier et adresse' : 'Précisions (rue, villa, repère)'}</span>
+                      <input
+                        ref={addressRef}
+                        value={details.address}
+                        onChange={(e) => setDetails({ address: e.target.value })}
+                        placeholder={details.area === OTHER_AREA ? 'Votre quartier, rue, repère' : 'Ex. villa 12, près de la pharmacie'}
+                        autoComplete="street-address"
+                        aria-invalid={showMissing && missing === 'address'}
+                      />
+                    </label>
+                  </>
                 )}
                 <label className="field">
                   <span>Nom (optionnel)</span>
@@ -309,11 +324,30 @@ export function CartDrawer() {
                 </label>
               </div>
 
-              <div className="drawer__total">
-                <span>Total estimé</span>
-                <motion.b key={total} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }}>
-                  {formatPrice(total)}
-                </motion.b>
+              <div className="sum">
+                {details.mode === 'livraison' && (
+                  <>
+                    <div className="sum__row">
+                      <span>Commande</span>
+                      <span>{formatPrice(total)}</span>
+                    </div>
+                    <div className="sum__row">
+                      <span>
+                        Livraison
+                        {delivery.area && <small> · {delivery.area.name}, {delivery.area.zone}</small>}
+                      </span>
+                      <span className={delivery.fee === null ? 'sum__pending' : undefined}>
+                        {delivery.fee !== null ? formatPrice(delivery.fee) : delivery.other ? 'à confirmer' : 'choisir le quartier'}
+                      </span>
+                    </div>
+                  </>
+                )}
+                <div className="drawer__total">
+                  <span>{details.mode === 'livraison' && delivery.fee === null ? 'Total hors livraison' : 'Total estimé'}</span>
+                  <motion.b key={grandTotal} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }}>
+                    {formatPrice(grandTotal)}
+                  </motion.b>
+                </div>
               </div>
 
               <a
@@ -326,7 +360,7 @@ export function CartDrawer() {
               >
                 <IconWhatsApp /> Envoyer ma commande sur WhatsApp
               </a>
-              <p className="drawer__legal">Total indicatif : le restaurant confirme votre commande et le prix sur WhatsApp. Pas de paiement en ligne.</p>
+              <p className="drawer__legal">Prix et frais de livraison indicatifs : le restaurant confirme sur WhatsApp. Pas de paiement en ligne.</p>
             </footer>
           </motion.div>
         </div>

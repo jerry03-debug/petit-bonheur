@@ -75,10 +75,18 @@ export interface RawCategory {
   plats: RawDish[]
 }
 
+export interface RawZone {
+  nom: string
+  /** Frais de livraison en FCFA. */
+  prix: number
+  quartiers: string[]
+}
+
 export interface RawCarte {
   _aide?: string[]
   categories: RawCategory[]
   accompagnements: RawDish[]
+  livraison?: { zones: RawZone[] }
 }
 
 export const SIDES_CATEGORY = 'accompagnements'
@@ -157,7 +165,20 @@ export let CATEGORIES: Category[] = []
 export let MENU: MenuItem[] = []
 let byId = new Map<string, MenuItem>()
 
+export interface DeliveryArea {
+  /** Quartier tel qu'écrit dans la grille des zones. */
+  name: string
+  zone: string
+  fee: number
+}
+/** Quartiers desservis, avec leur zone et leurs frais, dans l'ordre de la grille. */
+export let AREAS: DeliveryArea[] = []
+
+/** Grille de livraison livrée avec le site, si la carte enregistrée en ligne n'en a pas encore. */
+export const zonesOf = (c: RawCarte) => c.livraison?.zones ?? BUNDLED.livraison?.zones ?? []
+
 function build() {
+  AREAS = zonesOf(RAW).flatMap((z) => z.quartiers.map((q) => ({ name: q.trim(), zone: z.nom.trim(), fee: z.prix })))
   SIDES = RAW.accompagnements.filter(visible).map((d) => toItem(d, SIDES_CATEGORY))
   const sideIds = new Set(SIDES.map((s) => s.id))
   CATEGORIES = RAW.categories.map((c) => ({
@@ -254,6 +275,12 @@ if (import.meta.env.DEV) {
 /* ---------- Accès ---------- */
 
 export const getItem = (id: string) => byId.get(id)
+
+/** Quartier de livraison par son nom (casse ignorée). */
+export const getArea = (name: string) => {
+  const key = name.trim().toLowerCase()
+  return key ? AREAS.find((a) => a.name.toLowerCase() === key) : undefined
+}
 
 export const itemsOf = (category: CategoryId) => MENU.filter((item) => item.category === category)
 

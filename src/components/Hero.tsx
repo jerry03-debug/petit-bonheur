@@ -21,7 +21,8 @@ const TRACK = [...HERO_SLIDES, ...HERO_SLIDES]
 const wordSize = (name: string) => `${Math.min(1, 7 / Math.max(name.length, 1))}em`
 const EASE = [0.76, 0, 0.24, 1] as const
 const DURATION = 1.15
-const AUTOPLAY_MS = 6500
+/** Pause entre deux balayages (3 s), plus la durée du balayage lui-même. */
+const AUTOPLAY_MS = 3000 + DURATION * 1000
 
 export function Hero() {
   const reduce = useReducedMotion()
@@ -236,8 +237,14 @@ export function Hero() {
         <p className="hero__tagline">« {RESTAURANT.tagline} »</p>
       </div>
 
-      <div className="hero__ui" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-        <div className="hero__nav">
+      <div className="hero__ui">
+        <a href="#carte" className="hero__cta">
+          Commander
+          <span className="hero__cta-arrow" aria-hidden>
+            <IconArrowRight width={18} height={18} />
+          </span>
+        </a>
+        <div className="hero__nav" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
           <span className="hero__count">
             <b>{String(active + 1).padStart(2, '0')}</b> / {String(N).padStart(2, '0')}
           </span>
@@ -258,9 +265,6 @@ export function Hero() {
         </div>
       </div>
 
-      <a href="#carte" className="hero__scroll">
-        Voir la carte
-      </a>
     </section>
   )
 }
@@ -302,7 +306,7 @@ function DecoPiece({ deco, index, mx, my, reduce }: { deco: Deco; index: number;
 
   return (
     <motion.div
-      className={`deco deco--d${deco.depth}`}
+      className={`deco deco--d${deco.depth}${deco.centered ? ' deco--centered' : ''}`}
       style={{ left: `${deco.x}%`, top: `${deco.y}%`, width: `${deco.size}vmin`, x: px, y: py }}
     >
       <span className="deco__float" style={{ animationDelay: `${index * -0.9}s`, animationDuration: `${5 + (index % 3)}s` }}>

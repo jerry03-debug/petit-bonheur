@@ -7,7 +7,8 @@
     "formats : noms facultatifs des portions, dans le même ordre que les prix (\"\" = pas de nom, seul le prix s'affiche).",
     "accompagnements (dans une catégorie) : ceux listés sur la carte de cette catégorie, proposés après l'ajout d'un plat.",
     "masque : true = le plat n'apparaît plus sur le site (rupture, hors saison).",
-    "id : ne pas changer (sert au panier et aux photos). Photo : src/assets/plats/<id>.webp"
+    "id : ne pas changer (sert au panier et aux photos). Photo : src/assets/plats/<id>.webp",
+    "livraison.zones : frais de livraison par zone (prix en FCFA) et quartiers desservis ; le client choisit son quartier dans la commande."
   ],
   "categories": [
     {
@@ -72,5 +73,17 @@
     { "id": "frit", "nom": "Frites", "prix": 2000 },
     { "id": "foutou", "nom": "Foutou", "prix": 2000 },
     { "id": "riz", "nom": "Riz", "prix": [1000, 2000] }
-  ]
+  ],
+  "livraison": {
+    "zones": [
+      { "nom": "Zone 1", "prix": 1000, "quartiers": ["Mermoz", "Fass", "Point E", "Keur Gorgui", "Médina", "Fann", "UCAD"] },
+      { "nom": "Zone 2", "prix": 1500, "quartiers": ["Sacré-Cœur", "Liberté 1", "Amitié", "Zone A", "Zone B", "Jet d'eau", "Bourguiba", "Grand Dakar", "Niary Tally", "Ben Tally", "Bataïn", "Colobane", "HLM", "Karack"] },
+      { "nom": "Zone 3", "prix": 2000, "quartiers": ["Nord Foire", "Ouest Foire", "Ouakam", "Yoff", "Mamelles", "Almadies", "Sipres", "VDN", "Liberté 6", "Sicap Foire", "Grand Yoff", "Zone de captage", "Dieuppeul"] },
+      { "nom": "Zone 4", "prix": 2500, "quartiers": ["Ngor", "Parcelles Assainies", "Virage", "Patte d'Oie"] },
+      { "nom": "Zone 5", "prix": 3000, "quartiers": ["Pikine", "Thiaroye", "Yeumbeul", "Guédiawaye"] },
+      { "nom": "Zone 6", "prix": 4000, "quartiers": ["Fass Mbao", "Sicap Mbao", "Malika"] },
+      { "nom": "Zone 7", "prix": 5000, "quartiers": ["Keur Massar", "Sédima", "Zac Mbao", "Keur Mbaye Fall"] },
+      { "nom": "Zone 8", "prix": 7000, "quartiers": ["Rufisque"] }
+    ]
+  }
 }

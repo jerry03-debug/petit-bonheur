@@ -510,6 +510,7 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   min-height: 620px;
   max-height: 1100px;
   overflow: hidden;
+  overflow: clip; /* aucun défilement, même pour amener un bouton à l'écran */
   isolation: isolate;
   color: var(--fg);
   touch-action: pan-y;
@@ -651,6 +652,9 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   position: absolute;
   will-change: transform;
 }
+.deco--centered {
+  translate: -50% -50%;
+}
 .deco img {
   width: 100%;
   user-select: none;
@@ -713,9 +717,9 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   right: var(--pad);
   bottom: clamp(18px, 4vh, 40px);
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 .hero__nav {
   display: flex;
@@ -748,49 +752,40 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   transform-origin: left;
 }
 
-.hero__scroll {
-  position: absolute;
-  z-index: 10;
-  left: 50%;
-  bottom: clamp(18px, 4vh, 40px);
-  transform: translateX(-50%);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+.hero__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 0 8px 0 30px;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-weight: 800;
+  font-size: 1.08rem;
+  letter-spacing: 0.01em;
   text-decoration: none;
-  color: var(--fg-soft);
-  padding-bottom: 26px;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+  transition: transform 0.25s var(--ease-out), background 0.6s, color 0.6s;
 }
-.hero__scroll::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 1.5px;
-  height: 20px;
-  background: currentColor;
-  animation: drip 1.8s var(--ease-out) infinite;
-  transform-origin: top;
+.hero__cta:hover {
+  transform: translateY(-2px);
 }
-@keyframes drip {
-  0% {
-    transform: scaleY(0);
-  }
-  60% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scaleY(1);
-    opacity: 0;
-  }
+.hero__cta:active {
+  transform: scale(0.98);
 }
-
-@media (max-width: 1100px) {
-  .hero__scroll {
-    display: none;
-  }
+.hero__cta-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--wa);
+  color: #fff;
+  transition: transform 0.3s var(--ease-out);
+}
+.hero__cta:hover .hero__cta-arrow {
+  transform: translateX(3px);
 }
 
 @media (max-width: 760px) {
@@ -823,6 +818,27 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   .round-btn {
     width: 44px;
     height: 44px;
+  }
+  .hero__cta {
+    min-height: 52px;
+    padding-left: 22px;
+    gap: 10px;
+    font-size: 1rem;
+  }
+  .hero__cta-arrow {
+    width: 38px;
+    height: 38px;
+  }
+  .hero__nav {
+    gap: 8px;
+  }
+  .hero__progress {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .hero__count {
+    display: none;
   }
 }
 
@@ -2008,7 +2024,7 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
 .field--full {
   grid-column: 1 / -1;
 }
-.field span {
+.field > span {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -2028,13 +2044,105 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
   outline: none;
   border-color: var(--ink);
 }
-.field.has-error input {
+.field.has-error input,
+.field input[aria-invalid='true'] {
   border-color: var(--ember);
   background: #fff4ef;
 }
-.field.has-error span::after {
+.field.has-error > span::after {
   content: ' · requis pour la livraison';
   color: var(--ember);
+}
+
+/* Quartier : liste avec recherche, ouverte vers le haut (le pied du tiroir est en bas de l'écran) */
+.picker {
+  position: relative;
+  display: grid;
+}
+.picker input {
+  padding-right: 38px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b5a50' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center;
+  text-overflow: ellipsis;
+}
+.picker__list {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  max-height: min(300px, 42dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 -18px 40px -18px rgba(28, 20, 17, 0.35);
+}
+.picker__opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.picker__opt[aria-selected='true'] {
+  background: var(--cream);
+}
+.picker__opt.is-current span {
+  font-weight: 700;
+}
+.picker__opt small {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font-size: 0.78rem;
+}
+.picker__opt b {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+.picker__opt--other {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 10px 10px;
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+.picker__opt--other b {
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+/* Commande + livraison = total */
+.sum {
+  display: grid;
+  gap: 2px;
+}
+.sum__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.sum__row small {
+  color: var(--ink-3);
+  font-size: 0.8rem;
+}
+.sum__pending {
+  color: var(--ember);
+  font-weight: 600;
+}
+.sum .drawer__total {
+  border-top: 1px dashed var(--line);
+  margin-top: 6px;
+  padding-top: 6px;
 }
 
 .drawer__total {
@@ -2071,14 +2179,14 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
     gap: 10px;
   }
   /* Libellés gardés pour les lecteurs d'écran, masqués visuellement : le pied reste compact */
-  .field span {
+  .field > span {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
   }
-  .field.has-error span {
+  .field.has-error > span {
     position: static;
     width: auto;
     height: auto;
@@ -2117,8 +2225,10 @@ html[data-hero-tone='light'] .site-header:not(.is-solid) {
     scroll-behavior: auto;
   }
   .deco__float,
-  .marquee__track,
-  .hero__scroll::after {
+  .marquee__track {
     animation: none;
+  }
+  .hero__cta {
+    transition: none;
   }
 }

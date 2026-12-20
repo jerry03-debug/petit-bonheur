@@ -166,7 +166,7 @@ function sampleLines(): ResolvedLine[] {
 export function HowTo() {
   const { count, open, lines, details } = useCart()
   const preview = count > 0 ? lines : sampleLines()
-  const message = buildWhatsAppMessage(preview, count > 0 ? details : { mode: 'livraison', address: 'Mermoz', name: '', note: '' })
+  const message = buildWhatsAppMessage(preview, count > 0 ? details : { mode: 'livraison', area: 'Mermoz', address: '', name: '', note: '' })
 
   return (
     <section id="commander" className="howto">

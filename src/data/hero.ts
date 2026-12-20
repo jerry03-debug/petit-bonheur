@@ -10,6 +10,8 @@ export interface Deco {
   rotate: number
   /** 0 = arrière-plan net, 1 = proche, 2 = premier plan flou (profondeur de champ). */
   depth: 0 | 1 | 2
+  /** x / y désignent le centre de l'image (par défaut : son coin haut gauche). */
+  centered?: boolean
 }
 
 export interface HeroSlide {
@@ -100,11 +102,13 @@ export const HERO_SLIDES: HeroSlide[] = [
     bg: '#6e0f33',
     ink: '#ffbfd6',
     tone: 'dark',
+    // Fraîcheur : éclaboussure d'eau derrière le verre, glaçons et gouttes autour.
     deco: [
-      { src: D + 'citron-vert.webp', x: 20, y: 28, size: 14, rotate: -10, depth: 1 },
-      { src: D + 'citron-vert.webp', x: 82, y: 70, size: 18, rotate: 30, depth: 2 },
-      { src: D + 'citron-entier.webp', x: 84, y: 22, size: 7, rotate: 50, depth: 0 },
-      { src: D + 'piment-long.webp', x: 12, y: 76, size: 5, rotate: 20, depth: 0 },
+      { src: D + 'eclaboussure.webp', x: 50, y: 72, size: 96, rotate: 0, depth: 0, centered: true },
+      { src: D + 'gouttes.webp', x: 78, y: 24, size: 22, rotate: 8, depth: 0 },
+      { src: D + 'glacon.webp', x: 20, y: 30, size: 15, rotate: -14, depth: 1 },
+      { src: D + 'glacon.webp', x: 84, y: 66, size: 12, rotate: 24, depth: 1 },
+      { src: D + 'glacon.webp', x: 12, y: 74, size: 18, rotate: 40, depth: 2 },
     ],
   },
 ]

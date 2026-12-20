@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
-import { formatLabel, formatPrice, getItem, hasFormats, priceOf, useMenuVersion, type MenuItem } from '../data/menu'
+import { formatLabel, formatPrice, getArea, getItem, hasFormats, priceOf, useMenuVersion, type DeliveryArea, type MenuItem } from '../data/menu'
 import { RESTAURANT } from '../config'
 
 export interface CartLine {
@@ -11,8 +11,14 @@ export interface CartLine {
 
 export type OrderMode = 'livraison' | 'emporter'
 
+/** Valeur de `area` quand le quartier du client n'est pas dans la grille : frais confirmés par le restaurant. */
+export const OTHER_AREA = '__autre'
+
 export interface OrderDetails {
   mode: OrderMode
+  /** Quartier choisi dans la grille des zones, ou OTHER_AREA. */
+  area: string
+  /** Précisions d'adresse (rue, villa, repère). Obligatoire si le quartier n'est pas dans la liste. */
   address: string
   name: string
   note: string
@@ -34,7 +40,7 @@ type Action =
 const STORAGE_KEY = 'lpb-commande-v1'
 const lineKey = (itemId: string, formatId?: string) => (formatId ? `${itemId}::${formatId}` : itemId)
 
-const initial: State = { lines: [], details: { mode: 'livraison', address: '', name: '', note: '' } }
+const initial: State = { lines: [], details: { mode: 'livraison', area: '', address: '', name: '', note: '' } }
 
 /** Ne garde que les lignes dont le plat et le format existent encore dans la carte. */
 function sanitize(raw: unknown): State {
@@ -107,14 +113,52 @@ export function resolve(lines: CartLine[]): ResolvedLine[] {
   })
 }
 
+export interface Delivery {
+  /** Quartier trouvé dans la grille. */
+  area?: DeliveryArea
+  /** Quartier hors liste : frais à confirmer par le restaurant. */
+  other: boolean
+  /** Frais connus (0 pour « à emporter »), null s'ils restent à confirmer ou si aucun quartier n'est choisi. */
+  fee: number | null
+}
+
+export function deliveryOf(details: OrderDetails): Delivery {
+  if (details.mode === 'emporter') return { other: false, fee: 0 }
+  if (details.area === OTHER_AREA) return { other: true, fee: null }
+  const area = getArea(details.area)
+  return { area, other: false, fee: area ? area.fee : null }
+}
+
+/** Ce qu'il manque pour envoyer la commande en livraison, s'il manque quelque chose. */
+export function missingForDelivery(details: OrderDetails): 'area' | 'address' | null {
+  if (details.mode !== 'livraison') return null
+  const d = deliveryOf(details)
+  if (!d.area && !d.other) return 'area'
+  if (d.other && !details.address.trim()) return 'address'
+  return null
+}
+
 /** Message WhatsApp, au format convenu avec le restaurant. */
 export function buildWhatsAppMessage(lines: ResolvedLine[], details: OrderDetails): string {
-  const total = lines.reduce((sum, l) => sum + l.subtotal, 0)
+  const subtotal = lines.reduce((sum, l) => sum + l.subtotal, 0)
   const rows = lines.map(
     (l) => `• ${l.qty} × ${l.item.name}${l.formatName ? ` · ${l.formatName}` : ''} (${formatPrice(l.subtotal)})`,
   )
-  const out = [`Bonjour ${RESTAURANT.name}, je souhaite commander :`, '', ...rows, '', `Total estimé : ${formatPrice(total)}`]
-  out.push(details.mode === 'livraison' ? `Livraison : ${details.address.trim()}` : 'À emporter')
+  const out = [`Bonjour ${RESTAURANT.name}, je souhaite commander :`, '', ...rows, '']
+  const precise = details.address.trim()
+  if (details.mode === 'livraison') {
+    const d = deliveryOf(details)
+    out.push(`Commande : ${formatPrice(subtotal)}`)
+    if (d.area) {
+      out.push(`Livraison (${d.area.zone}) : ${formatPrice(d.area.fee)}`, `Total estimé : ${formatPrice(subtotal + d.area.fee)}`, '')
+      out.push(`Adresse : ${d.area.name}${precise ? `, ${precise}` : ''}`)
+    } else {
+      out.push('Livraison : frais à confirmer', `Total estimé hors livraison : ${formatPrice(subtotal)}`, '')
+      out.push(`Adresse : ${precise || 'à préciser'}`)
+    }
+  } else {
+    out.push(`Total estimé : ${formatPrice(subtotal)}`, '', 'À emporter')
+  }
   if (details.name.trim()) out.push(`Nom : ${details.name.trim()}`)
   if (details.note.trim()) out.push(`Note : ${details.note.trim()}`)
   return out.join('\n')
@@ -126,7 +170,11 @@ interface CartApi {
   lines: ResolvedLine[]
   details: OrderDetails
   count: number
+  /** Total des plats, sans la livraison. */
   total: number
+  delivery: Delivery
+  /** Plats + livraison (frais connus seulement). */
+  grandTotal: number
   isOpen: boolean
   open: () => void
   close: () => void
@@ -186,12 +234,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const menuVersion = useMenuVersion()
   const api = useMemo<CartApi>(() => {
     const lines = resolve(state.lines)
+    const total = lines.reduce((n, l) => n + l.subtotal, 0)
+    const delivery = deliveryOf(state.details)
     return {
       ...actions,
       lines,
       details: state.details,
       count: lines.reduce((n, l) => n + l.qty, 0),
-      total: lines.reduce((n, l) => n + l.subtotal, 0),
+      total,
+      delivery,
+      grandTotal: total + (delivery.fee ?? 0),
       isOpen,
       add,
       lastAdded,

@@ -598,3 +598,58 @@ button:disabled {
   margin-top: 8px;
   height: 46px;
 }
+
+/* ---------- Zones de livraison ---------- */
+
+.a-tabs .a-tabs__zones {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 14px 14px;
+  padding-top: 14px;
+}
+.a-tabs .a-tabs__zones.is-active {
+  border-radius: 14px;
+}
+.a-zones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+}
+.a-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1.5px solid transparent;
+  box-shadow: 0 1px 2px rgba(28, 20, 17, 0.06), 0 8px 24px rgba(28, 20, 17, 0.05);
+}
+.a-zone.has-error {
+  border-color: var(--bad);
+}
+.a-zone__head {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 10px;
+}
+.a-zone textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.a-zone textarea:focus {
+  border-color: var(--ink);
+  outline: none;
+}
+.a-zone .a-price__amount {
+  flex: none;
+}

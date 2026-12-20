@@ -31,6 +31,27 @@ export function validateCarte(carte: unknown): void {
     ;(cat.plats as Dish[]).forEach(check)
   }
   ;(c.accompagnements as Dish[]).forEach(check)
+  validateLivraison((carte as { livraison?: unknown }).livraison)
+}
+
+/** Zones de livraison (facultatives) : un nom, des frais en FCFA (0 = gratuit), au moins un quartier. */
+function validateLivraison(livraison: unknown): void {
+  if (livraison === undefined) return
+  const zones = (livraison as { zones?: unknown })?.zones
+  if (!Array.isArray(zones)) throw new Error('Zones de livraison mal formées.')
+  const seen = new Map<string, string>()
+  for (const z of zones as { nom?: unknown; prix?: unknown; quartiers?: unknown }[]) {
+    if (typeof z?.nom !== 'string' || !z.nom.trim()) throw new Error('Une zone de livraison n’a pas de nom.')
+    if (!Number.isInteger(z.prix) || (z.prix as number) < 0) throw new Error(`Frais de livraison invalides pour « ${z.nom} ».`)
+    if (!Array.isArray(z.quartiers) || !z.quartiers.length || !z.quartiers.every((q) => typeof q === 'string' && q.trim())) {
+      throw new Error(`Ajoutez au moins un quartier à « ${z.nom} ».`)
+    }
+    for (const q of z.quartiers as string[]) {
+      const key = q.trim().toLowerCase()
+      if (seen.has(key)) throw new Error(`« ${q} » figure dans deux zones (${seen.get(key)} et ${z.nom}).`)
+      seen.set(key, z.nom)
+    }
+  }
 }
 
 interface Dish {

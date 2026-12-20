@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { bundledPhoto, type RawCarte, type RawCategory, type RawDish } from '../data/menu'
+import { bundledPhoto, zonesOf, type RawCarte, type RawCategory, type RawDish } from '../data/menu'
 import { AuthError, api, preparePhoto } from './api'
 
 /* =========================================================
@@ -30,13 +30,23 @@ interface ECategory {
   plats: EDish[]
 }
 
+interface EZone {
+  key: string
+  nom: string
+  prix: string
+  /** Un quartier par ligne (texte libre pendant la saisie). */
+  quartiers: string
+}
+
 interface EState {
   aide?: string[]
   categories: ECategory[]
   sides: EDish[]
+  zones: EZone[]
 }
 
 const SIDES_TAB = '__accompagnements'
+const ZONES_TAB = '__livraison'
 
 let uid = 0
 const nextKey = () => `k${++uid}`
@@ -66,7 +76,32 @@ function toEState(c: RawCarte): EState {
       plats: cat.plats.map(toEDish),
     })),
     sides: c.accompagnements.map(toEDish),
+    zones: zonesOf(c).map((z) => ({ key: nextKey(), nom: z.nom, prix: String(z.prix), quartiers: z.quartiers.join('\n') })),
   }
+}
+
+const splitAreas = (text: string) =>
+  text
+    .split(/[\n,;]+/)
+    .map((q) => q.trim())
+    .filter(Boolean)
+
+/** Frais de livraison : 0 autorisé (livraison offerte). */
+const parseFee = (s: string) => {
+  const t = s.replace(/[^\d]/g, '')
+  return t === '' ? NaN : Number(t)
+}
+
+function zoneProblems(z: EZone, all: EZone[]): string[] {
+  const out: string[] = []
+  if (!z.nom.trim()) out.push('Nom manquant')
+  if (Number.isNaN(parseFee(z.prix))) out.push('Frais à indiquer')
+  const mine = splitAreas(z.quartiers)
+  if (!mine.length) out.push('Au moins un quartier')
+  const others = new Set(all.filter((x) => x.key !== z.key).flatMap((x) => splitAreas(x.quartiers).map((q) => q.toLowerCase())))
+  const twice = mine.filter((q, i) => others.has(q.toLowerCase()) || mine.findIndex((m) => m.toLowerCase() === q.toLowerCase()) !== i)
+  if (twice.length) out.push(`Déjà listé : ${[...new Set(twice)].join(', ')}`)
+  return out
 }
 
 const parsePrice = (s: string) => {
@@ -102,6 +137,7 @@ function toRaw(s: EState): RawCarte {
       }),
     ),
     accompagnements: s.sides.map(toRawDish),
+    livraison: { zones: s.zones.map((z) => ({ nom: z.nom.trim(), prix: parseFee(z.prix), quartiers: splitAreas(z.quartiers) })) },
   }
 }
 
@@ -253,12 +289,19 @@ function Editor({ local, onLoggedOut }: { local: boolean; onLoggedOut: () => voi
     () => (state ? [...state.categories.flatMap((c) => c.plats), ...state.sides].filter((d) => problems(d).length).length : 0),
     [state],
   )
+  const invalidZones = useMemo(() => (state ? state.zones.filter((z) => zoneProblems(z, state.zones).length).length : 0), [state])
 
   const save = async () => {
     if (!state) return
     if (invalidCount) {
       setShowErrors(true)
       notify('err', invalidCount > 1 ? `${invalidCount} plats sont à corriger avant d’enregistrer.` : 'Un plat est à corriger avant d’enregistrer.')
+      return
+    }
+    if (invalidZones) {
+      setShowErrors(true)
+      setTab(ZONES_TAB)
+      notify('err', 'Une zone de livraison est à corriger avant d’enregistrer.')
       return
     }
     setSaving(true)
@@ -365,6 +408,9 @@ function Editor({ local, onLoggedOut }: { local: boolean; onLoggedOut: () => voi
     ...state.categories.map((c) => ({ id: c.id, title: c.titre || 'Sans titre', list: c.plats })),
     { id: SIDES_TAB, title: 'Accompagnements', list: state.sides },
   ]
+  const isZones = tab === ZONES_TAB
+  const setZones = (fn: (list: EZone[]) => EZone[]) => setState((s) => (s ? { ...s, zones: fn(s.zones) } : s))
+  const areaCount = state.zones.reduce((n, z) => n + splitAreas(z.quartiers).length, 0)
 
   return (
     <div className="a-app">
@@ -417,6 +463,12 @@ function Editor({ local, onLoggedOut }: { local: boolean; onLoggedOut: () => voi
               </button>
             )
           })}
+          <button type="button" className={`a-tabs__zones${isZones ? ' is-active' : ''}`} onClick={() => setTab(ZONES_TAB)}>
+            <span>Livraison</span>
+            <small>
+              {state.zones.length} zone{state.zones.length > 1 ? 's' : ''} · {areaCount} quartier{areaCount > 1 ? 's' : ''}
+            </small>
+          </button>
         </nav>
 
         <main className="a-main">
@@ -465,6 +517,10 @@ function Editor({ local, onLoggedOut }: { local: boolean; onLoggedOut: () => voi
             </section>
           )}
 
+          {isZones ? (
+            <ZonesEditor zones={state.zones} showErrors={showErrors} onChange={setZones} />
+          ) : (
+          <>
           <ol className="a-dishes">
             {dishes.map((d, i) => (
               <DishCard
@@ -485,6 +541,8 @@ function Editor({ local, onLoggedOut }: { local: boolean; onLoggedOut: () => voi
           </ol>
 
           <AddDish label={isSides ? 'Ajouter un accompagnement' : 'Ajouter un plat'} onAdd={addDish} />
+          </>
+          )}
         </main>
       </div>
 
@@ -657,6 +715,91 @@ function DishCard({
         </p>
       </div>
     </li>
+  )
+}
+
+/* =========================================================
+   Zones de livraison
+   ========================================================= */
+
+function ZonesEditor({ zones, showErrors, onChange }: { zones: EZone[]; showErrors: boolean; onChange: (fn: (list: EZone[]) => EZone[]) => void }) {
+  const patch = (key: string, p: Partial<EZone>) => onChange((list) => list.map((z) => (z.key === key ? { ...z, ...p } : z)))
+  const move = (key: string, step: -1 | 1) =>
+    onChange((list) => {
+      const i = list.findIndex((z) => z.key === key)
+      const j = i + step
+      if (j < 0 || j >= list.length) return list
+      const next = [...list]
+      ;[next[i], next[j]] = [next[j], next[i]]
+      return next
+    })
+  return (
+    <>
+      <section className="a-cat a-cat--note">
+        <p>
+          Le client choisit son quartier dans sa commande : les frais de sa zone s’ajoutent au total, affichés à part. S’il ne trouve pas son quartier,
+          les frais sont « à confirmer » sur WhatsApp.
+        </p>
+      </section>
+      <ol className="a-zones">
+        {zones.map((z, i) => {
+          const errs = zoneProblems(z, zones)
+          const flag = showErrors && errs.length > 0
+          const count = splitAreas(z.quartiers).length
+          return (
+            <li key={z.key} className={`a-zone${flag ? ' has-error' : ''}`}>
+              <div className="a-zone__head">
+                <div className="a-field">
+                  <label htmlFor={`zn-${z.key}`}>Nom de la zone</label>
+                  <input id={`zn-${z.key}`} value={z.nom} onChange={(e) => patch(z.key, { nom: e.target.value })} />
+                </div>
+                <div className="a-field">
+                  <label htmlFor={`zp-${z.key}`}>Frais de livraison</label>
+                  <div className={`a-price__amount${showErrors && Number.isNaN(parseFee(z.prix)) ? ' is-bad' : ''}`}>
+                    <input id={`zp-${z.key}`} inputMode="numeric" value={z.prix} placeholder="0" onChange={(e) => patch(z.key, { prix: e.target.value.replace(/[^\d\s]/g, '') })} />
+                    <span>F</span>
+                  </div>
+                </div>
+              </div>
+              <div className="a-field">
+                <label htmlFor={`zq-${z.key}`}>
+                  Quartiers ({count}) · un par ligne
+                </label>
+                <textarea id={`zq-${z.key}`} rows={Math.min(12, Math.max(3, count + 1))} value={z.quartiers} onChange={(e) => patch(z.key, { quartiers: e.target.value })} />
+              </div>
+              {flag && <p className="a-error">{errs.join(' · ')}</p>}
+              <div className="a-dish__foot">
+                <span />
+                <div className="a-dish__tools">
+                  <button type="button" className="a-icon" onClick={() => move(z.key, -1)} disabled={i === 0} aria-label="Monter">
+                    ↑
+                  </button>
+                  <button type="button" className="a-icon" onClick={() => move(z.key, 1)} disabled={i === zones.length - 1} aria-label="Descendre">
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="a-link a-link--danger"
+                    onClick={() => confirm(`Supprimer « ${z.nom || 'cette zone'} » et ses quartiers ?`) && onChange((list) => list.filter((x) => x.key !== z.key))}
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      <div className="a-add">
+        <button
+          type="button"
+          className="a-btn a-btn--primary"
+          onClick={() => onChange((list) => [...list, { key: nextKey(), nom: `Zone ${list.length + 1}`, prix: '', quartiers: '' }])}
+        >
+          Ajouter une zone
+        </button>
+      </div>
+    </>
   )
 }
 
